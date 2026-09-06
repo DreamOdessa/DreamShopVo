@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -89,9 +89,6 @@ export async function StoreHome() {
             <ArrowRight aria-hidden size={18} />
           </Link>
         </div>
-        <a className="store-home-scroll" href="#home-categories" aria-label="До категорій">
-          <ArrowDown aria-hidden size={22} />
-        </a>
       </section>
 
       {completeShowcaseCategories.length ? (

@@ -7,7 +7,7 @@ import { StoreHeader } from "../../components/storefront/store-header";
 export default function StoreLayout({ children }: { children: ReactNode }) {
   return (
     <CartProvider>
-      <div className="store-page">
+      <div className="store-page" id="page-top">
         <StoreHeader />
         <div id="main-content" tabIndex={-1}>
           {children}

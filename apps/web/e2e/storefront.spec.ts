@@ -391,21 +391,19 @@ test("narrow homepage keeps header and hero controls separated", async ({ page }
   const logo = page.locator(".store-logo-link");
   const headerActions = page.locator(".store-header-actions > a");
   const primaryAction = page.locator(".store-home-primary-action");
-  const scrollAction = page.locator(".store-home-scroll");
 
-  const [menuBox, logoBox, primaryBox, scrollBox] = await Promise.all([
+  const [menuBox, logoBox, primaryBox] = await Promise.all([
     menu.boundingBox(),
     logo.boundingBox(),
     primaryAction.boundingBox(),
-    scrollAction.boundingBox(),
   ]);
 
   expect(menuBox).not.toBeNull();
   expect(logoBox).not.toBeNull();
   expect(primaryBox).not.toBeNull();
-  expect(scrollBox).not.toBeNull();
   expect((logoBox?.x ?? 0) - ((menuBox?.x ?? 0) + (menuBox?.width ?? 0))).toBeGreaterThanOrEqual(12);
-  expect((scrollBox?.y ?? 0) - ((primaryBox?.y ?? 0) + (primaryBox?.height ?? 0))).toBeGreaterThanOrEqual(12);
+  await expect(logo).toHaveAttribute("href", "/#page-top");
+  await expect(page.locator(".store-home-scroll")).toHaveCount(0);
 
   const actionBoxes = await headerActions.evaluateAll((actions) =>
     actions.map((action) => {
@@ -419,8 +417,16 @@ test("narrow homepage keeps header and hero controls separated", async ({ page }
 
   await expect(page.locator(".store-logo-link span")).toBeVisible();
   await expect.poll(() => page.locator(".store-home-eyebrow").evaluate((element) =>
-    getComputedStyle(element, "::before").display,
+    getComputedStyle(element, "::before").content,
   )).toBe("none");
+
+  const backToTop = page.locator(".store-back-to-top");
+  await expect(backToTop).toHaveAttribute("aria-hidden", "true");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(backToTop).toHaveClass(/is-visible/);
+  await backToTop.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(1);
+
   await expectNoHorizontalOverflow(page, "/");
 });
 

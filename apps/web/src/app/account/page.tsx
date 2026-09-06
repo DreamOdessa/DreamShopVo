@@ -225,7 +225,7 @@ export default async function AccountPage() {
 
   return (
     <CartProvider>
-      <div className="store-page">
+      <div className="store-page" id="page-top">
         <StoreHeader />
         <main className="account-page" id="main-content" tabIndex={-1}>
           <section className="account-content" aria-labelledby="account-title">

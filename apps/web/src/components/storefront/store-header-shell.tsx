@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUp,
   CircleUserRound,
   Heart,
   Home,
@@ -23,6 +24,7 @@ type StoreHeaderShellProps = {
 export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [currentWishlistCount, setCurrentWishlistCount] =
     useState(wishlistCount);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
@@ -125,6 +127,29 @@ export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    let animationFrame = 0;
+
+    const updateBackToTopVisibility = () => {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = window.requestAnimationFrame(() => {
+        setShowBackToTop(
+          window.scrollY > Math.max(520, window.innerHeight * 0.65),
+        );
+      });
+    };
+
+    updateBackToTopVisibility();
+    window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+    window.addEventListener("resize", updateBackToTopVisibility);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      window.removeEventListener("scroll", updateBackToTopVisibility);
+      window.removeEventListener("resize", updateBackToTopVisibility);
+    };
+  }, []);
+
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
     window.requestAnimationFrame(() => menuToggleRef.current?.focus());
@@ -161,7 +186,7 @@ export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
 
           <Link
             className="store-logo-link"
-            href="/"
+            href="/#page-top"
             aria-label="DreamShop, головна"
           >
             <Image
@@ -221,6 +246,25 @@ export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
 
       <a className="skip-link" href="#main-content">
         Перейти до основного вмісту
+      </a>
+
+      <a
+        aria-hidden={!showBackToTop}
+        aria-label="Повернутися на початок сторінки"
+        className={`store-back-to-top${showBackToTop ? " is-visible" : ""}`}
+        href="#page-top"
+        onClick={(event) => {
+          event.preventDefault();
+          window.scrollTo({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth",
+            top: 0,
+          });
+        }}
+        tabIndex={showBackToTop ? 0 : -1}
+      >
+        <ArrowUp aria-hidden size={21} strokeWidth={2} />
       </a>
 
       <button

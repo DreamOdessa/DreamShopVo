@@ -24,6 +24,7 @@ type StoreHeaderShellProps = {
 export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [currentWishlistCount, setCurrentWishlistCount] =
     useState(wishlistCount);
@@ -32,6 +33,7 @@ export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
   const menuOverlayRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    setIsReady(true);
     const supabase = createClient();
     let mounted = true;
 
@@ -173,6 +175,7 @@ export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Закрити меню" : "Відкрити меню"}
             className="store-menu-toggle"
+            disabled={!isReady}
             onClick={toggleMenu}
             ref={menuToggleRef}
             type="button"

@@ -316,6 +316,23 @@ describe("DreamShop Worker", () => {
     expect(denied.status).toBe(403);
   });
 
+  it("rejects Telegram JSON bodies over the byte limit even when Unicode is compact by characters", async () => {
+    const response = await fetchRequest(
+      new Request("https://api.example.test/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Bot-Api-Secret-Token": "configured-secret",
+        },
+        body: JSON.stringify({ text: "😀".repeat(5000) }),
+      }),
+      createEnv({ TELEGRAM_WEBHOOK_SECRET: "configured-secret" }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "invalid_request" });
+  });
+
   it("rejects Telegram webhooks without the configured secret header", async () => {
     const response = await fetchRequest(
       new Request("https://api.example.test/telegram/webhook", {

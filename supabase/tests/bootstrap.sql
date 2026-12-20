@@ -34,3 +34,34 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid(), auth.jwt()
   to anon, authenticated, service_role;
+
+-- Minimal Supabase Storage contract for the plain-Postgres CI service.
+-- The managed storage schema is provided by Supabase in production.
+create schema storage;
+
+create table storage.buckets (
+  id text primary key,
+  name text not null unique,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+
+create table storage.objects (
+  bucket_id text not null references storage.buckets (id),
+  name text not null,
+  owner_id text,
+  primary key (bucket_id, name)
+);
+
+alter table storage.objects enable row level security;
+
+create function storage.foldername(name text)
+returns text[]
+language sql
+immutable
+strict
+as $$
+  select parts[1:cardinality(parts) - 1]
+  from (select string_to_array(name, '/') as parts) path;
+$$;

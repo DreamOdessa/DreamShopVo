@@ -1,3 +1,4 @@
+import { firstProductPhoto } from "../../lib/product-media";
 import { PackageOpen } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export function ProductCard({
   returnPath = "/catalog",
   wishlisted = false,
 }: ProductCardProps) {
-  const mainImage = product.images.find(({ sortOrder }) => sortOrder === 0);
+  const mainImage = firstProductPhoto(product.images, ({ sortOrder }) => sortOrder);
 
   return (
     <article className="product-card">

@@ -23,7 +23,7 @@ import {
   type CatalogSearchParams,
   hasCatalogQueryParameters,
 } from "../../../lib/catalog-filters";
-import { getSiteUrl } from "../../../lib/env";
+import { storefrontMetadata } from "../../../lib/storefront-metadata";
 
 type CatalogPageProps = {
   searchParams: Promise<CatalogSearchParams>;
@@ -34,17 +34,13 @@ export async function generateMetadata({
 }: CatalogPageProps): Promise<Metadata> {
   const params = await searchParams;
 
-  return {
-    alternates: {
-      canonical: `${getSiteUrl()}/catalog`,
-    },
+  return storefrontMetadata({
+    path: "/catalog",
+    title: "Каталог",
     description:
       "Натуральні фруктові чипси та смаколики DreamShop в Одесі.",
-    robots: hasCatalogQueryParameters(params)
-      ? { follow: true, index: false }
-      : undefined,
-    title: "Каталог - DreamShop",
-  };
+    noindex: hasCatalogQueryParameters(params),
+  });
 }
 
 export default async function CatalogPage({

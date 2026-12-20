@@ -82,12 +82,32 @@ export async function StoreHome() {
             Фруктові чипси та прикраси для коктейлів
           </h1>
           <span>
-            Натуральні продукти для здорового харчування та гарної подачі.
+            Натуральні продукти для перекусів, напоїв і гарної подачі.
           </span>
           <Link className="store-home-primary-action" href="/catalog">
             До каталогу
             <ArrowRight aria-hidden size={18} />
           </Link>
+        </div>
+        <div className="store-home-hero-art" aria-hidden="true">
+          <span className="store-home-hero-art-label">Апельсинові чипси</span>
+          <Image
+            className="store-home-hero-art-image store-home-hero-art-image-main"
+            src="/showcase/orange/chips.webp"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 760px) 72vw, 42vw"
+          />
+          <Image
+            className="store-home-hero-art-image store-home-hero-art-image-accent"
+            src="/showcase/orange/orange.webp"
+            alt=""
+            width={260}
+            height={260}
+            sizes="180px"
+          />
+          <span className="store-home-hero-art-caption">Сушимо дбайливо<br />зберігаємо смак</span>
         </div>
       </section>
 

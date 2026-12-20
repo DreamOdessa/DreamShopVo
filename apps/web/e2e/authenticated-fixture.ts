@@ -34,7 +34,7 @@ function fixtureAccessToken() {
 
 export async function authenticateAsFixtureAdmin(
   context: BrowserContext,
-  baseURL = "http://localhost:3012",
+  baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3012",
 ) {
   const expiresAt = Math.floor(Date.now() / 1_000) + 86_400;
   const session = {

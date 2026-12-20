@@ -26,6 +26,7 @@ import {
 } from "../../../../lib/catalog-filters";
 import { getSiteUrl } from "../../../../lib/env";
 import { publicMediaUrl } from "../../../../lib/media-url";
+import { storefrontMetadata } from "../../../../lib/storefront-metadata";
 
 type CategoryPageProps = {
   params: Promise<{ categorySlug: string }>;
@@ -43,17 +44,18 @@ export async function generateMetadata({
     return { title: "Категорію не знайдено - DreamShop" };
   }
 
-  return {
-    alternates: {
-      canonical: `${getSiteUrl()}/catalog/${category.slug}`,
-    },
-    description:
-      category.description || `${category.name} у каталозі DreamShop.`,
-    robots: hasCatalogQueryParameters(queryParams)
-      ? { follow: true, index: false }
+  return storefrontMetadata({
+    path: `/catalog/${category.slug}`,
+    title: category.name,
+    description: category.description || `${category.name} у каталозі DreamShop.`,
+    image: category.cover
+      ? {
+          alt: category.cover.altText || category.name,
+          url: publicMediaUrl(category.cover.objectKey),
+        }
       : undefined,
-    title: `${category.name} - DreamShop`,
-  };
+    noindex: hasCatalogQueryParameters(queryParams),
+  });
 }
 
 export default async function CategoryPage({

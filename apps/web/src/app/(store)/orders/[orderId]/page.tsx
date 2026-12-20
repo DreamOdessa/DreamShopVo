@@ -1,3 +1,4 @@
+import { firstProductPhoto } from "../../../../lib/product-media";
 import { CheckCircle2, CircleX, PackageOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -105,9 +106,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
       return [];
     }
 
-    const mainImage = product.media?.find(
-      ({ sort_order }) => sort_order === 0,
-    );
+    const mainImage = firstProductPhoto(product.media, ({ sort_order }) => sort_order);
 
     return [
       {

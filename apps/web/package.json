@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "capture:design-reference": "node e2e/capture-design-reference.mjs",
     "generate:design-wireframes": "node e2e/generate-design-wireframes.mjs",
+    "prepare:product-media": "node scripts/prepare-product-media.mjs",
     "test:e2e:chromium": "playwright test --project=chromium",
     "typecheck": "tsc --noEmit"
   },

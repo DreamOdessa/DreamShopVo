@@ -323,6 +323,12 @@ const mockSupabase = createServer((request, response) => {
     return;
   }
 
+  if (url.pathname === "/auth/telegram/complete" && request.method === "POST") {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<p>Malformed upstream response</p>");
+    return;
+  }
+
   if (url.pathname === "/auth/v1/user" && hasBearerToken(request)) {
     sendJson(response, fixtureAdmin);
     return;
@@ -364,7 +370,7 @@ function stop(exitCode = 0) {
 
 function startProductionServer() {
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  nextProcess = spawn(npm, ["run", "start", "--", "--port", String(webPort)], {
+  nextProcess = spawn(npm, ["run", "start", "--", "--hostname", host, "--port", String(webPort)], {
     env: appEnvironment,
     stdio: "inherit",
   });

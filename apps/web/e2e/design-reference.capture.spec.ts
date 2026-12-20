@@ -8,7 +8,9 @@ import { authenticateAsFixtureAdmin } from "./authenticated-fixture";
 test.setTimeout(90_000);
 
 const captureEnabled = process.env.CAPTURE_DESIGN_REFERENCE === "1";
-const captureRoot = resolve(process.cwd(), "../../docs/design-reference/fixture");
+const captureRoot = resolve(
+  process.env.CAPTURE_DESIGN_REFERENCE_DIR ?? "../../docs/design-reference/fixture",
+);
 const viewports = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "tablet", width: 768, height: 1024 },
@@ -35,7 +37,7 @@ async function capture(page: Page, screen: string, viewport: (typeof viewports)[
   const outputPath = resolve(captureRoot, screen, `${viewport.name}-${viewport.width}x${viewport.height}.png`);
 
   await mkdir(dirname(outputPath), { recursive: true });
-  await page.screenshot({ path: outputPath });
+  await page.screenshot({ animations: "disabled", path: outputPath });
 }
 
 test.describe("design-reference fixture capture", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstProductPhoto } from "../../lib/product-media";
 import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -77,7 +78,7 @@ function artworkForCategory(category: OrangeShowcaseCategory) {
   }
 
   return category.products
-    .map((product) => product.images.find(({ sortOrder }) => sortOrder === 0))
+    .map((product) => firstProductPhoto(product.images, ({ sortOrder }) => sortOrder))
     .filter((image): image is { objectKey: string; sortOrder: number } => Boolean(image))
     .map((image) => publicMediaUrl(image.objectKey));
 }
@@ -113,7 +114,7 @@ function centralObjectForCategory(category: OrangeShowcaseCategory): CentralObje
   }
 
   const productImage = category.products
-    .map((product) => product.images.find(({ sortOrder }) => sortOrder === 0))
+    .map((product) => firstProductPhoto(product.images, ({ sortOrder }) => sortOrder))
     .find((image): image is { objectKey: string; sortOrder: number } => Boolean(image));
 
   return {

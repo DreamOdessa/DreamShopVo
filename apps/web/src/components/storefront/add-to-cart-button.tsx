@@ -21,7 +21,7 @@ export function AddToCartButton({
   compact = false,
   product,
 }: AddToCartButtonProps) {
-  const { addItem, addItems, items } = useCart();
+  const { addItem, addItems, hydrated, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [state, setState] = useState<AddState>("idle");
 
@@ -78,7 +78,7 @@ export function AddToCartButton({
       aria-label={compact ? `${label}: ${product.name}` : undefined}
       aria-live="polite"
       className={compact ? "product-card-cart" : "store-primary-action"}
-      disabled={!product.inStock}
+      disabled={!hydrated || !product.inStock}
       onClick={() => {
         if (compact) {
           const result = addItem(product);
@@ -118,7 +118,7 @@ export function AddToCartButton({
       >
         <button
           aria-label="Зменшити кількість"
-          disabled={!product.inStock || quantity <= 1}
+          disabled={!hydrated || !product.inStock || quantity <= 1}
           onClick={() => setQuantity((current) => Math.max(1, current - 1))}
           type="button"
         >
@@ -129,7 +129,7 @@ export function AddToCartButton({
         </output>
         <button
           aria-label="Збільшити кількість"
-          disabled={!product.inStock || quantity >= maximumQuantity}
+          disabled={!hydrated || !product.inStock || quantity >= maximumQuantity}
           onClick={() =>
             setQuantity((current) => Math.min(maximumQuantity, current + 1))
           }

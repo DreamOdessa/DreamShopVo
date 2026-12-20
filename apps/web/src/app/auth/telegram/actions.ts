@@ -55,7 +55,7 @@ async function finishTelegramAuthentication(
     return errorState("Сервіс Telegram тимчасово недоступний.");
   }
 
-  const tokens = sessionTokens(await response.json());
+  const tokens = sessionTokens(await response.json().catch(() => null));
 
   if (!tokens) {
     return errorState("Сервіс Telegram повернув некоректну відповідь.");

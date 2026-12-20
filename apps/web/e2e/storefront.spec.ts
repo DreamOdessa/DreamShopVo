@@ -204,6 +204,20 @@ test("authenticated and admin references have no serious or critical axe violati
   }
 });
 
+test("adding a product preserves quantity into the cart", async ({ page }) => {
+  await openPublicPage(page, "/product/mango-chips");
+  const increase = page.getByRole("button", { name: "Збільшити кількість" });
+  await expect(increase).toBeEnabled();
+  await increase.click();
+  await expect(page.getByLabel("Кількість: 2")).toBeVisible();
+  await page.getByRole("button", { name: "Додати до кошика" }).click();
+  await expect(page.getByRole("button", { name: "Додано до кошика" })).toBeVisible();
+
+  await openPublicPage(page, "/cart");
+  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
+  await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+});
+
 test("private storefront routes preserve the sign-in handoff", async ({ page }) => {
   for (const path of ["/checkout", "/account"]) {
     await openPublicPage(page, path);
@@ -307,6 +321,28 @@ test("catalog query variants are noindexed and use clean canonicals", async ({ p
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       canonical,
+    );
+  }
+});
+
+test("catalog and product links have page-specific social previews", async ({ page }) => {
+  for (const [path, title] of [
+    ["/catalog", "Каталог"],
+    ["/catalog/fruit-chips", "Фруктові чипси"],
+    ["/product/mango-chips", "Мангові чипси"],
+  ]) {
+    await openPublicPage(page, path);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      `https://dream-odessa.shop${path}`,
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      `${title} - DreamShop`,
+    );
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+      "content",
+      `${title} - DreamShop`,
     );
   }
 });
@@ -520,6 +556,7 @@ test("mobile menu is keyboard-accessible and respects reduced motion", async ({ 
   await expect(page.locator("#main-content")).toBeFocused();
 
   const menuToggle = page.locator(".store-menu-toggle");
+  await expect(menuToggle).toBeEnabled();
   await menuToggle.focus();
   await expect(menuToggle).toBeFocused();
   await menuToggle.press("Enter");

@@ -1,3 +1,4 @@
+import { firstProductPhoto } from "../../../../lib/product-media";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import {
 } from "../../../../lib/catalog";
 import { getSiteUrl } from "../../../../lib/env";
 import { publicMediaUrl } from "../../../../lib/media-url";
+import { storefrontMetadata } from "../../../../lib/storefront-metadata";
 import { WishlistButton } from "../../../../components/storefront/wishlist-button";
 
 type ProductPageProps = {
@@ -39,28 +41,19 @@ export async function generateMetadata({
     return { title: "Товар не знайдено - DreamShop" };
   }
 
-  const mainImage = product.images.find(({ sortOrder }) => sortOrder === 0);
+  const mainImage = product.images[0];
 
-  return {
-    alternates: {
-      canonical: `${getSiteUrl()}/product/${product.slug}`,
-    },
+  return storefrontMetadata({
+    path: `/product/${product.slug}`,
+    title: product.name,
     description: descriptionText(product.description, product.name),
-    openGraph: {
-      description: descriptionText(product.description, product.name),
-      images: mainImage
-        ? [
-            {
-              alt: mainImage.altText || product.name,
-              url: publicMediaUrl(mainImage.objectKey),
-            },
-          ]
-        : undefined,
-      title: product.name,
-      type: "website",
-    },
-    title: `${product.name} - DreamShop`,
-  };
+    image: mainImage
+      ? {
+          alt: mainImage.altText || product.name,
+          url: publicMediaUrl(mainImage.objectKey),
+        }
+      : undefined,
+  });
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
@@ -71,10 +64,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const [categoryProducts] = await Promise.all([
-    getRelatedCatalogProducts(product.category.id, product.id),
-  ]);
-  const relatedProducts = categoryProducts;
+  const relatedProducts = await getRelatedCatalogProducts(
+    product.category.id,
+    product.id,
+  );
   const siteUrl = getSiteUrl();
   const productUrl = `${siteUrl}/product/${product.slug}`;
   const categoryUrl = `${siteUrl}/catalog/${product.category.slug}`;
@@ -177,8 +170,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               product={{
                 id: product.id,
                 imageObjectKey:
-                  product.images.find(({ sortOrder }) => sortOrder === 0)
-                    ?.objectKey ?? null,
+                  firstProductPhoto(product.images, ({ sortOrder }) => sortOrder)?.objectKey ?? null,
                 inStock: product.inStock,
                 name: product.name,
                 price: product.price,

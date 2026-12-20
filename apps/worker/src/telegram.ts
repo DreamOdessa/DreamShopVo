@@ -92,7 +92,7 @@ async function parseJson(request: Request) {
 
   const text = await request.text();
 
-  if (!text || text.length > MAX_JSON_BYTES) {
+  if (!text || new TextEncoder().encode(text).byteLength > MAX_JSON_BYTES) {
     throw new HttpError(400, "invalid_request", "The request is invalid.");
   }
 

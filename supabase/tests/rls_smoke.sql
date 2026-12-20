@@ -1042,3 +1042,18 @@ from public.consume_telegram_registration_challenge(
   decode(repeat('ab', 32), 'hex')
 );
 rollback;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+  as avatar_bucket_has_expected_upload_limits
+from storage.buckets
+where id = 'avatars'
+  and public = true
+  and file_size_limit = 3145728
+  and allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp']
+  and cardinality(allowed_mime_types) = 3;
+
+select 1 / case when count(*) = 3 then 1 else 0 end
+  as avatar_storage_policies_are_installed
+from pg_policies
+where schemaname = 'storage' and tablename = 'objects'
+  and policyname in ('avatars_public_read', 'avatars_insert_own', 'avatars_update_own');

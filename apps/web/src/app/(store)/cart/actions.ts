@@ -1,5 +1,6 @@
 "use server";
 
+import { firstProductPhoto } from "../../../lib/product-media";
 import type { CartProduct } from "../../../lib/cart";
 import { createClient } from "../../../lib/supabase/server";
 
@@ -36,9 +37,7 @@ export async function refreshCartProducts(
   }
 
   const products = (data ?? []).map((product) => {
-    const mainImage = product.media?.find(
-      ({ sort_order }) => sort_order === 0,
-    );
+    const mainImage = firstProductPhoto(product.media, ({ sort_order }) => sort_order);
     const inStock = product.in_stock && product.stock_quantity !== 0;
 
     return {

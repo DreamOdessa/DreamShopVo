@@ -256,6 +256,84 @@ test("adding a product preserves quantity into the cart", async ({ page }) => {
   await expect(page.locator(".cart-quantity input")).toHaveValue("2");
 });
 
+test("the remaining stock limits quantity before adding", async ({ page }) => {
+  await page.addInitScript((item) => {
+    localStorage.setItem("dreamshop_cart_v1", JSON.stringify([{ ...item, quantity: 8 }]));
+  }, fixtureCartItem);
+  await openPublicPage(page, "/product/mango-chips");
+  await expect(page.getByRole("status").filter({ hasText: "Можна додати ще 1 шт." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Збільшити кількість" })).toBeDisabled();
+  await page.getByRole("button", { name: "Додати до кошика" }).click();
+  await expect(page.getByRole("button", { name: "Додано до кошика" })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "У кошику: 9 шт." })).toBeVisible();
+});
+
+test("the cart survives navigation when browser storage is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === "dreamshop_cart_v1") throw new Error("Storage blocked for this test");
+      return getItem.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "dreamshop_cart_v1") throw new Error("Storage blocked for this test");
+      return setItem.call(this, key, value);
+    };
+  });
+  await openPublicPage(page);
+  await page.getByRole("button", { name: "Додати: Мангові чипси", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Додано до кошика: Мангові чипси", exact: true })).toBeVisible();
+  await page.locator(".store-header").getByRole("link", { name: /^Кошик/ }).click();
+  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
+});
+
+test("cart inventory shows retry after a broken request without losing items", async ({ page }) => {
+  await seedFixtureCart(page);
+  let failed = false;
+  await page.route("**/cart", async (route) => {
+    const request = route.request();
+    if (!failed && request.method() === "POST" && request.postData()?.includes(fixtureCartItem.id)) {
+      failed = true;
+      await route.abort("failed");
+    } else {
+      await route.continue();
+    }
+  });
+  await openPublicPage(page, "/cart");
+  await expect(page.getByRole("heading", { name: "Не вдалося оновити кошик" })).toBeVisible();
+  await page.getByRole("button", { name: "Спробувати ще раз" }).click();
+  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
+  await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+});
+
+test("catalog and product favorite states share one snapshot", async ({ context, page }) => {
+  await authenticateAsFixtureAdmin(context);
+  let snapshotRequests = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.headers()["next-action"]) snapshotRequests++;
+  });
+  await openPublicPage(page, "/catalog");
+  await expect(page.getByRole("button", { name: "Видалити Мангові чипси з обраного" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Додати Полуничні чипси до обраного" }))
+    .toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("link", { name: "Мангові чипси", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Мангові чипси", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Видалити Мангові чипси з обраного" }))
+    .toHaveAttribute("aria-pressed", "true");
+  expect(snapshotRequests).toBe(1);
+});
+
+test("guest favorite action returns to the product after sign-in", async ({ page }) => {
+  await openPublicPage(page, "/product/mango-chips");
+  const favorite = page.getByRole("button", { name: "Додати Мангові чипси до обраного" });
+  await expect(favorite).toBeEnabled();
+  await favorite.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/auth");
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/product/mango-chips");
+});
+
 test("authenticated checkout opens the test confirmation and clears the cart", async ({
   context,
   page,
@@ -531,57 +609,63 @@ test("narrow homepage keeps header and hero controls separated", async ({ page }
   await expectNoHorizontalOverflow(page, "/");
 });
 
-test("homepage showcase advances exactly one complete category per gesture", async ({ page }) => {
+test("showcase keeps category media, label and destination in sync", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openPublicPage(page);
+  const showcase = page.locator("#home-categories:visible");
+  const count = showcase.locator(".orange-category-showcase-step strong");
+  const next = showcase.getByRole("button", { name: "Наступна категорія" });
+  await expect(count).toHaveText("01");
+  await expect(showcase.getByRole("heading", { name: "Фруктові чипси" })).toBeVisible();
+  await expect(showcase.getByRole("link", {
+    name: "Перейти до категорії Фруктові чипси",
+  })).toHaveAttribute("href", "/catalog/fruit-chips");
+  await expect(showcase.locator(".orange-category-showcase-central-media.is-active img"))
+    .toHaveAttribute("src", /chips/);
 
-  const showcase = page.locator("#home-categories");
-  await expect(showcase).toHaveClass(/is-motion-ready/);
-  await showcase.evaluate(async (element) => {
-    const pinAnchor = element.parentElement?.classList.contains("pin-spacer")
-      ? element.parentElement
-      : element;
-    window.scrollTo({
-      top: pinAnchor.getBoundingClientRect().top + window.scrollY + 8,
-      behavior: "instant",
-    });
-    // ScrollTrigger updates its active state on the next frame.
-    await new Promise<void>((resolve) => requestAnimationFrame(
-      () => requestAnimationFrame(() => resolve()),
-    ));
-  });
-  await expect(showcase.locator(".orange-category-showcase-step strong")).toHaveText("01");
+  await next.click();
+  await expect(count).toHaveText("02");
+  await expect(showcase.getByRole("heading", { name: "Сиропи" })).toBeVisible();
+  const categoryLink = showcase.getByRole("link", { name: "Перейти до категорії", exact: true });
+  await expect(categoryLink).toHaveAttribute("href", "/catalog/syrups");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await showcase.getByRole("link", { name: "До товарів" }).click();
+  await expect(page).toHaveURL(/#home-products$/);
+  await expect(page.getByRole("heading", { name: "Популярні товари" })).toBeInViewport();
 
-  await page.evaluate(async () => {
-    for (let eventIndex = 0; eventIndex < 8; eventIndex += 1) {
-      window.dispatchEvent(new WheelEvent("wheel", { cancelable: true, deltaY: 120 }));
-      await new Promise((resolve) => window.setTimeout(resolve, 35));
-    }
-  });
+  await showcase.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(count).toHaveText("01");
+  await categoryLink.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Фруктові чипси" })).toBeVisible();
+});
 
-  await expect(showcase.locator(".orange-category-showcase-step strong")).toHaveText("02");
-  await expect(showcase.getByRole("heading", { name: "Фруктові пудри" })).toBeVisible();
-  await page.waitForTimeout(900);
-  await expect(showcase.locator(".orange-category-showcase-step strong")).toHaveText("02");
-
-  const nextButton = showcase.getByRole("button", { name: "Наступна категорія" });
-  for (const category of [
-    "Солодощі",
-    "Сиропи",
-    "Сухоцвіти",
-    "Натуральні чаї",
-    "Прикраси для коктейлів",
-  ]) {
-    await nextButton.click();
-    await expect(showcase.getByRole("heading", { name: category })).toBeVisible();
+test("mobile category swipe changes scene without trapping vertical scroll", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    await openPublicPage(page);
+    const showcase = page.locator("#home-categories:visible");
+    await showcase.scrollIntoViewIfNeeded();
+    const canvas = showcase.locator(".orange-category-showcase-canvas");
+    const count = showcase.locator(".orange-category-showcase-step strong");
+    const swipe = (x: number, y: number) => canvas.evaluate((element, end) => {
+      const createTouch = (clientX: number, clientY: number) =>
+        new Touch({ identifier: 1, target: element, clientX, clientY });
+      element.dispatchEvent(new TouchEvent("touchstart", { touches: [createTouch(260, 400)], bubbles: true }));
+      const move = new TouchEvent("touchmove", { touches: [createTouch(end.x, end.y)], bubbles: true, cancelable: true });
+      element.dispatchEvent(move);
+      element.dispatchEvent(new TouchEvent("touchend", { changedTouches: [createTouch(end.x, end.y)], bubbles: true }));
+      return move.defaultPrevented;
+    }, { x, y });
+    expect(await swipe(242, 260)).toBe(false);
+    await expect(count).toHaveText("01");
+    await swipe(130, 393);
+    await expect(count).toHaveText("02");
+    await expect(showcase.getByRole("link", { name: "Перейти до категорії", exact: true }))
+      .toHaveAttribute("href", "/catalog/syrups");
+  } finally {
+    await page.close();
   }
-
-  await expect(showcase.locator(".orange-category-showcase-step strong")).toHaveText("07");
-  await expect(nextButton).toBeDisabled();
-  await expect(showcase.locator('.orange-category-showcase-central-media.is-active img')).toHaveAttribute(
-    "src",
-    /cocktail-garnish/,
-  );
 });
 
 test("password fields expose an accessible visibility toggle", async ({ page }) => {

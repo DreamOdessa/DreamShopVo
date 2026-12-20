@@ -34,6 +34,15 @@ export function AddToCartButton({
     return () => window.clearTimeout(timeout);
   }, [state]);
 
+  const existing = items.find((item) => item.id === product.id);
+  const stockLimit = Math.min(product.stockQuantity ?? MAX_CART_QUANTITY, MAX_CART_QUANTITY);
+  const canAddLine = Boolean(existing) || items.length < MAX_CART_LINES;
+  const availableQuantity = product.inStock && canAddLine
+    ? Math.max(0, stockLimit - (existing?.quantity ?? 0))
+    : 0;
+  const selectedQuantity = Math.min(quantity, availableQuantity);
+  const maxMessage = canAddLine ? "Увесь доступний залишок у кошику" : "Кошик заповнений";
+
   const label = !product.inStock
     ? "Немає в наявності"
     : state === "added"
@@ -42,35 +51,16 @@ export function AddToCartButton({
         ? "Досягнуто доступний залишок"
         : state === "full"
           ? "Кошик заповнений"
-          : compact
-            ? "Додати"
-            : "Додати до кошика";
+          : hydrated && availableQuantity === 0
+            ? maxMessage
+            : compact ? "Додати" : "Додати до кошика";
   const warning = state === "limit" || state === "full";
 
   const addSelectedQuantity = () => {
-    const stockLimit = Math.min(
-      product.stockQuantity ?? MAX_CART_QUANTITY,
-      MAX_CART_QUANTITY,
-    );
-    const existing = items.find((item) => item.id === product.id);
-
-    if (!product.inStock || stockLimit < 1) return;
-
-    if (!existing && items.length >= MAX_CART_LINES) {
-      setState("full");
-      return;
-    }
-
-    const availableQuantity = stockLimit - (existing?.quantity ?? 0);
-
-    if (availableQuantity < 1) {
-      setState("limit");
-      return;
-    }
-
-    const quantityToAdd = Math.min(quantity, availableQuantity);
-    addItems([{ product, quantity: quantityToAdd }]);
-    setState(quantityToAdd < quantity ? "limit" : "added");
+    if (selectedQuantity < 1) return;
+    addItems([{ product, quantity: selectedQuantity }]);
+    setQuantity(1);
+    setState("added");
   };
 
   const button = (
@@ -78,7 +68,7 @@ export function AddToCartButton({
       aria-label={compact ? `${label}: ${product.name}` : undefined}
       aria-live="polite"
       className={compact ? "product-card-cart" : "store-primary-action"}
-      disabled={!hydrated || !product.inStock}
+      disabled={!hydrated || availableQuantity === 0}
       onClick={() => {
         if (compact) {
           const result = addItem(product);
@@ -104,11 +94,6 @@ export function AddToCartButton({
 
   if (compact) return button;
 
-  const maximumQuantity = Math.max(
-    1,
-    Math.min(product.stockQuantity ?? MAX_CART_QUANTITY, MAX_CART_QUANTITY),
-  );
-
   return (
     <div className="product-purchase-controls">
       <div
@@ -118,27 +103,31 @@ export function AddToCartButton({
       >
         <button
           aria-label="Зменшити кількість"
-          disabled={!hydrated || !product.inStock || quantity <= 1}
-          onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+          disabled={!hydrated || selectedQuantity <= 1}
+          onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
           type="button"
         >
           <Minus aria-hidden size={17} />
         </button>
-        <output aria-live="polite" aria-label={`Кількість: ${quantity}`}>
-          {quantity}
+        <output aria-live="polite" aria-label={`Кількість: ${selectedQuantity}`}>
+          {selectedQuantity}
         </output>
         <button
           aria-label="Збільшити кількість"
-          disabled={!hydrated || !product.inStock || quantity >= maximumQuantity}
-          onClick={() =>
-            setQuantity((current) => Math.min(maximumQuantity, current + 1))
-          }
+          disabled={!hydrated || selectedQuantity >= availableQuantity}
+          onClick={() => setQuantity(Math.min(availableQuantity, selectedQuantity + 1))}
           type="button"
         >
           <Plus aria-hidden size={17} />
         </button>
       </div>
       {button}
+      {hydrated && (existing || (product.inStock && !canAddLine)) ? (
+        <p className="product-quantity-note" role="status">
+          {existing ? `У кошику: ${existing.quantity} шт. ` : ""}
+          {availableQuantity ? `Можна додати ще ${availableQuantity} шт.` : maxMessage}
+        </p>
+      ) : null}
     </div>
   );
 }

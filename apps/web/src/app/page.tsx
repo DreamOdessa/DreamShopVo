@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-import { CartProvider } from "../components/storefront/cart-provider";
 import { StoreFooter } from "../components/storefront/store-footer";
 import { StoreHeader } from "../components/storefront/store-header";
 import { StoreHome } from "../components/storefront/store-home";
@@ -9,15 +8,13 @@ import { isStorefrontMaintenance } from "../lib/maintenance";
 export default function MaintenancePage() {
   if (!isStorefrontMaintenance()) {
     return (
-      <CartProvider>
-        <div className="store-page" id="page-top">
-          <StoreHeader />
-          <div id="main-content" tabIndex={-1}>
-            <StoreHome />
-          </div>
-          <StoreFooter />
+      <div className="store-page" id="page-top">
+        <StoreHeader />
+        <div id="main-content" tabIndex={-1}>
+          <StoreHome />
         </div>
-      </CartProvider>
+        <StoreFooter />
+      </div>
     );
   }
 

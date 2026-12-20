@@ -38,26 +38,36 @@ export function useCartInventorySync() {
 
     setStatus("loading");
 
-    void refreshCartProducts(ids).then((result) => {
-      if (cancelled) {
-        return;
+    const timeout = window.setTimeout(() => {
+      cancelled = true;
+      setStatus("error");
+    }, 12_000);
+
+    void (async () => {
+      try {
+        const result = await refreshCartProducts(ids);
+        if (cancelled) return;
+        if (result.status === "error") {
+          setStatus("error");
+          return;
+        }
+
+        const currentItems = currentItemsRef.current;
+        const nextItems = reconcileCartItems(currentItems, result.products);
+
+        setChanged(!cartItemsMatch(currentItems, nextItems));
+        syncItems(result.products);
+        setStatus("ready");
+      } catch {
+        if (!cancelled) setStatus("error");
+      } finally {
+        window.clearTimeout(timeout);
       }
-
-      if (result.status === "error") {
-        setStatus("error");
-        return;
-      }
-
-      const currentItems = currentItemsRef.current;
-      const nextItems = reconcileCartItems(currentItems, result.products);
-
-      setChanged(!cartItemsMatch(currentItems, nextItems));
-      syncItems(result.products);
-      setStatus("ready");
-    });
+    })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
     };
   }, [attempt, hydrated, productIdKey, syncItems]);
 

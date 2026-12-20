@@ -27,7 +27,18 @@ const hiddenCategory = {
   sort_order: 2,
 };
 
-const categories = [category, hiddenCategory];
+const syrupCategory = {
+  description: "Сиропи для напоїв.",
+  id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  is_active: true,
+  media: [],
+  name: "Сиропи",
+  show_in_showcase: true,
+  slug: "syrups",
+  sort_order: 3,
+};
+
+const categories = [category, hiddenCategory, syrupCategory];
 
 const products = [
   {
@@ -84,12 +95,12 @@ const products = [
   },
   {
     category: {
-      id: category.id,
+      id: syrupCategory.id,
       is_active: true,
-      name: category.name,
-      slug: category.slug,
+      name: syrupCategory.name,
+      slug: syrupCategory.slug,
     },
-    category_id: category.id,
+    category_id: syrupCategory.id,
     created_at: "2026-08-18T09:00:00.000Z",
     description: "Сироп для тестового каталогу.",
     id: "77777777-7777-4777-8777-777777777777",
@@ -299,6 +310,11 @@ const mockSupabase = createServer((request, response) => {
       ? [order, testCheckoutOrder].filter((entry) => entry.id === exactId)
       : [order];
     sendJson(response, rows, rows.length);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/wishlist_items" && hasBearerToken(request)) {
+    sendJson(response, [{ product_id: products[0].id }]);
     return;
   }
 

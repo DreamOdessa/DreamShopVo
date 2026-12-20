@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { CartProvider } from "../components/storefront/cart-provider";
+import { WishlistProvider } from "../components/storefront/wishlist-provider";
 import { getSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
@@ -117,7 +119,9 @@ export default function RootLayout({
             type="application/ld+json"
           />
         )}
-        {children}
+        <CartProvider>
+          <WishlistProvider>{children}</WishlistProvider>
+        </CartProvider>
       </body>
     </html>
   );

@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "../../../lib/supabase/server";
 import { safeNextPath } from "../../../lib/auth/redirect";
+import { getWishlistState } from "../../../lib/wishlist";
+
+export async function readWishlistSnapshot() {
+  return getWishlistState();
+}
 
 function formValue(formData: FormData, name: string) {
   const value = formData.get(name);
@@ -27,7 +32,7 @@ export async function toggleWishlistItem(formData: FormData) {
   const remove = formValue(formData, "wishlisted") === "true";
 
   if (!isUuid(productId)) {
-    return;
+    return { status: "invalid" as const };
   }
 
   const supabase = await createClient();
@@ -60,4 +65,5 @@ export async function toggleWishlistItem(formData: FormData) {
 
   revalidatePath(returnPath);
   revalidatePath("/wishlist");
+  return { status: "success" as const, wishlisted: !remove };
 }

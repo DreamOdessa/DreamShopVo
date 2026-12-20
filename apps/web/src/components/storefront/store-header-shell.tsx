@@ -14,52 +14,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { createClient } from "../../lib/supabase/client";
+import { useWishlist } from "./wishlist-provider";
 import { CartLink } from "./cart-link";
 
-type StoreHeaderShellProps = {
-  wishlistCount: number;
-};
-
-export function StoreHeaderShell({ wishlistCount }: StoreHeaderShellProps) {
+export function StoreHeaderShell() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [currentWishlistCount, setCurrentWishlistCount] =
-    useState(wishlistCount);
+  const { ids } = useWishlist();
+  const currentWishlistCount = ids?.size ?? 0;
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileNavigationRef = useRef<HTMLElement>(null);
   const menuOverlayRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setIsReady(true);
-    const supabase = createClient();
-    let mounted = true;
-
-    const refreshWishlistCount = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) return;
-
-      const { count } = await supabase
-        .from("wishlist_items")
-        .select("product_id", { count: "exact", head: true })
-        .eq("user_id", user.id);
-
-      if (mounted) setCurrentWishlistCount(count ?? 0);
-    };
-    const onWishlistUpdated = () => {
-      void refreshWishlistCount();
-    };
-
-    void refreshWishlistCount();
-    window.addEventListener("dreamshop:wishlist-updated", onWishlistUpdated);
-
-    return () => {
-      mounted = false;
-      window.removeEventListener("dreamshop:wishlist-updated", onWishlistUpdated);
-    };
   }, []);
 
   useEffect(() => {

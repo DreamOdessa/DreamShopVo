@@ -2,10 +2,10 @@
 
 import { Heart } from "lucide-react";
 import { useFormStatus } from "react-dom";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { toggleWishlistItem } from "../../app/(store)/wishlist/actions";
-import { createClient } from "../../lib/supabase/client";
+import { useWishlist } from "./wishlist-provider";
 
 type WishlistButtonProps = {
   compact?: boolean;
@@ -17,10 +17,12 @@ type WishlistButtonProps = {
 
 function WishlistSubmitButton({
   actionLabel,
+  loading,
   compact,
   wishlisted,
 }: Pick<WishlistButtonProps, "compact" | "wishlisted"> & {
   actionLabel: string;
+  loading: boolean;
 }) {
   const { pending } = useFormStatus();
 
@@ -29,7 +31,7 @@ function WishlistSubmitButton({
       aria-label={actionLabel}
       aria-pressed={wishlisted}
       className={`wishlist-button${wishlisted ? " is-active" : ""}`}
-      disabled={pending}
+      disabled={pending || loading}
       title={actionLabel}
       type="submit"
     >
@@ -53,63 +55,30 @@ export function WishlistButton({
   returnPath,
   wishlisted,
 }: WishlistButtonProps) {
-  const [currentWishlisted, setCurrentWishlisted] = useState(wishlisted);
-
-  useEffect(() => {
-    const supabase = createClient();
-    let mounted = true;
-
-    void supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
-
-      const { data } = await supabase
-        .from("wishlist_items")
-        .select("product_id")
-        .eq("user_id", user.id)
-        .eq("product_id", productId)
-        .maybeSingle();
-
-      if (mounted) setCurrentWishlisted(Boolean(data));
-    });
-
-    return () => {
-      mounted = false;
-    };
-  }, [productId]);
-
-  useEffect(() => {
-    const onWishlistUpdated = (event: Event) => {
-      const { detail } = event as CustomEvent<{
-        productId: string;
-        wishlisted: boolean;
-      }>;
-
-      if (detail.productId === productId) {
-        setCurrentWishlisted(detail.wishlisted);
-      }
-    };
-
-    window.addEventListener("dreamshop:wishlist-updated", onWishlistUpdated);
-
-    return () => {
-      window.removeEventListener("dreamshop:wishlist-updated", onWishlistUpdated);
-    };
-  }, [productId]);
+  const { ids, pending, update } = useWishlist();
+  const [localWishlisted, setLocalWishlisted] = useState<boolean>();
+  const [failed, setFailed] = useState(false);
+  const currentWishlisted = ids ? ids.has(productId) : localWishlisted ?? wishlisted;
 
   const actionLabel = currentWishlisted
     ? `Видалити ${productName} з обраного`
     : `Додати ${productName} до обраного`;
 
   const updateWishlist = async (formData: FormData) => {
-    await toggleWishlistItem(formData);
-    const nextWishlisted = !currentWishlisted;
-
-    setCurrentWishlisted(nextWishlisted);
-    window.dispatchEvent(
-      new CustomEvent("dreamshop:wishlist-updated", {
-        detail: { productId, wishlisted: nextWishlisted },
-      }),
-    );
+    setFailed(false);
+    try {
+      const result = await toggleWishlistItem(formData);
+      if (result?.status === "success") {
+        update(productId, result.wishlisted);
+        setLocalWishlisted(result.wishlisted);
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && "digest" in error &&
+          String(error.digest).startsWith("NEXT_REDIRECT")) {
+        throw error;
+      }
+      setFailed(true);
+    }
   };
 
   return (
@@ -127,8 +96,12 @@ export function WishlistButton({
       <WishlistSubmitButton
         actionLabel={actionLabel}
         compact={compact}
+        loading={pending}
         wishlisted={currentWishlisted}
       />
+      <span className="sr-only" role="status">
+        {failed ? "Не вдалося оновити обране. Спробуйте ще раз." : ""}
+      </span>
     </form>
   );
 }

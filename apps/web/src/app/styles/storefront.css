@@ -871,3 +871,99 @@
     transform: none;
   }
 }
+
+/* The category feature is a normal page section, not a pinned scroll scene. */
+.orange-category-showcase {
+  scroll-margin-top: 1rem;
+}
+
+.orange-category-showcase:focus-visible {
+  outline: 3px solid var(--ds-brand);
+  outline-offset: -5px;
+}
+
+.orange-category-showcase-canvas {
+  touch-action: pan-y pinch-zoom;
+}
+
+.orange-category-showcase-skip {
+  position: absolute;
+  z-index: 6;
+  top: clamp(3.7rem, 6vw, 5.1rem);
+  right: clamp(1rem, 4vw, 4rem);
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .45rem;
+  color: var(--ds-brand-strong);
+  font-size: .76rem;
+  font-weight: 750;
+  text-underline-offset: .22em;
+}
+
+.orange-category-showcase-controls button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .42;
+}
+
+.orange-category-showcase-controls button[aria-disabled="true"]:hover {
+  border-color: rgba(13, 86, 97, .32);
+  background: rgba(255, 253, 248, .86);
+  color: var(--ds-brand-strong);
+}
+
+.orange-category-showcase,
+.orange-category-showcase-canvas {
+  min-height: clamp(35rem, 86svh, 54rem);
+}
+
+.orange-category-showcase-scene h2 {
+  top: 27%;
+  font-size: clamp(2.65rem, 6.6vw, 6.65rem);
+  overflow-wrap: anywhere;
+}
+
+.orange-category-showcase-central-object.is-category-product {
+  max-width: min(62vw, 40svh, 430px);
+}
+
+.orange-category-showcase-art {
+  animation: dream-category-unfold 320ms cubic-bezier(.24, .75, .3, 1) both;
+}
+
+.orange-category-showcase-no-art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: .7rem;
+  color: var(--ds-muted);
+  font-size: .8rem;
+}
+
+@keyframes dream-category-unfold {
+  from { opacity: .55; transform: translateY(8px) scale(.94) rotate(-4deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@media (max-width: 760px) {
+  .orange-category-showcase-scene h2 {
+    top: 27%;
+    font-size: clamp(2.5rem, 10vw, 4.35rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orange-category-showcase-art {
+    animation: none;
+  }
+}
+
+.product-quantity-note {
+  grid-column: 1 / -1;
+  margin: .35rem 0 0;
+  color: var(--ds-muted);
+  font-size: .85rem;
+  line-height: 1.45;
+}

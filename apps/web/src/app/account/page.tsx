@@ -33,7 +33,6 @@ import {
 } from "./actions";
 import { DeleteAddressButton } from "./delete-address-button";
 import { ProfileForm } from "./profile-form";
-import { CartProvider } from "../../components/storefront/cart-provider";
 import { StoreFooter } from "../../components/storefront/store-footer";
 import { StoreHeader } from "../../components/storefront/store-header";
 
@@ -224,338 +223,336 @@ export default async function AccountPage() {
   const contactPhone = profile?.contact_phone ?? profile?.phone ?? "";
 
   return (
-    <CartProvider>
-      <div className="store-page" id="page-top">
-        <StoreHeader />
-        <main className="account-page" id="main-content" tabIndex={-1}>
-          <section className="account-content" aria-labelledby="account-title">
-        <div className="account-title-row">
-          <div>
-            <p className="account-eyebrow">Мій акаунт</p>
-            <h1 id="account-title">
-              {profile?.first_name ? `Вітаємо, ${profile.first_name}` : "Вітаємо"}
-            </h1>
-          </div>
-          <div className="account-title-side">
-            <span className="account-status">
-              <ShieldCheck aria-hidden size={18} strokeWidth={1.8} />
-              {telegramVerified
-                ? "Telegram підтверджено"
-                : visibleEmail
-                  ? "Email підтверджено"
-                  : "Акаунт підтверджено"}
-            </span>
-            <div className="account-header-actions">
-              <Link
-                aria-label={
-                  unreadNotifications
-                    ? `Сповіщення: ${unreadNotifications} непрочитаних`
-                    : "Сповіщення"
-                }
-                className="icon-button account-notification-link"
-                href="#notifications"
-                title="Сповіщення"
-              >
-                <Bell aria-hidden size={20} strokeWidth={1.8} />
-                {unreadNotifications ? (
-                  <span aria-hidden className="account-notification-count">
-                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                  </span>
-                ) : null}
-              </Link>
-              {profile?.role === "admin" ? (
-                <form action={openAdmin}>
-                  <button
-                    aria-label="Адмін-панель"
-                    className="icon-button"
-                    title="Адмін-панель"
-                    type="submit"
-                  >
-                    <LayoutDashboard aria-hidden size={20} strokeWidth={1.8} />
-                  </button>
-                </form>
+    <div className="store-page" id="page-top">
+      <StoreHeader />
+      <main className="account-page" id="main-content" tabIndex={-1}>
+        <section className="account-content" aria-labelledby="account-title">
+      <div className="account-title-row">
+        <div>
+          <p className="account-eyebrow">Мій акаунт</p>
+          <h1 id="account-title">
+            {profile?.first_name ? `Вітаємо, ${profile.first_name}` : "Вітаємо"}
+          </h1>
+        </div>
+        <div className="account-title-side">
+          <span className="account-status">
+            <ShieldCheck aria-hidden size={18} strokeWidth={1.8} />
+            {telegramVerified
+              ? "Telegram підтверджено"
+              : visibleEmail
+                ? "Email підтверджено"
+                : "Акаунт підтверджено"}
+          </span>
+          <div className="account-header-actions">
+            <Link
+              aria-label={
+                unreadNotifications
+                  ? `Сповіщення: ${unreadNotifications} непрочитаних`
+                  : "Сповіщення"
+              }
+              className="icon-button account-notification-link"
+              href="#notifications"
+              title="Сповіщення"
+            >
+              <Bell aria-hidden size={20} strokeWidth={1.8} />
+              {unreadNotifications ? (
+                <span aria-hidden className="account-notification-count">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
               ) : null}
-              <form action={signOut}>
+            </Link>
+            {profile?.role === "admin" ? (
+              <form action={openAdmin}>
                 <button
-                  aria-label="Вийти"
+                  aria-label="Адмін-панель"
                   className="icon-button"
-                  title="Вийти"
+                  title="Адмін-панель"
                   type="submit"
                 >
-                  <LogOut aria-hidden size={20} strokeWidth={1.8} />
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-
-        <dl className="account-details">
-          <div>
-            <dt>Email</dt>
-            <dd>{visibleEmail ?? "Не вказано"}</dd>
-          </div>
-          <div>
-            <dt>Контактний телефон</dt>
-            <dd>{contactPhone || "Не додано"}</dd>
-          </div>
-          <div>
-            <dt>Замовлень</dt>
-            <dd>{orders.length}</dd>
-          </div>
-          <div>
-            <dt>Персональна знижка</dt>
-            <dd>
-              {Number(profile?.discount_percent ?? 0) > 0
-                ? `${Number(profile?.discount_percent)}%`
-                : "Не призначено"}
-            </dd>
-          </div>
-        </dl>
-
-        <nav className="account-quick-links" aria-label="Швидкі дії">
-          <Link href="/catalog">
-            <ShoppingBag aria-hidden size={18} strokeWidth={1.8} />
-            Каталог
-          </Link>
-          <Link href="/wishlist">
-            <Heart aria-hidden size={18} strokeWidth={1.8} />
-            Обране
-          </Link>
-          <Link href="/auth/forgot-password?next=%2Faccount">
-            <KeyRound aria-hidden size={18} strokeWidth={1.8} />
-            Змінити пароль
-          </Link>
-        </nav>
-
-        <section
-          className="account-profile-section"
-          aria-labelledby="profile-title"
-        >
-          <div className="account-section-heading">
-            <h2 id="profile-title">Особисті дані</h2>
-            <p>Вони будуть використані для оформлення замовлень.</p>
-          </div>
-          <ProfileForm
-            avatarUrl={profile?.avatar_url ?? null}
-            contactPhone={contactPhone}
-            email={visibleEmail ?? null}
-            firstName={profile?.first_name ?? ""}
-            lastName={profile?.last_name ?? ""}
-            verifiedPhone={profile?.phone ?? null}
-          />
-        </section>
-
-        <section
-          className="account-address-section"
-          aria-labelledby="address-title"
-        >
-          <div className="account-section-heading">
-            <h2 id="address-title">Збережена доставка</h2>
-            <p>Основні дані для швидкого повторного замовлення.</p>
-          </div>
-          {savedAddresses.length ? (
-            <div className="account-address-list">
-              {savedAddresses.map((savedAddress) => (
-                <div className="account-address-details" key={savedAddress.id}>
-                  <span className="account-address-icon">
-                    <MapPin aria-hidden size={20} strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <strong>
-                      {savedAddress.label}
-                      {savedAddress.is_default ? " · Основна" : ""}
-                    </strong>
-                    <p>
-                      {savedAddress.first_name} {savedAddress.last_name} ·{" "}
-                      {savedAddress.phone}
-                    </p>
-                    <p>
-                      {deliveryMethodLabels[savedAddress.delivery_method]} ·{" "}
-                      {savedAddress.city}, {savedAddress.delivery_details}
-                    </p>
-                  </div>
-                  <DeleteAddressButton addressId={savedAddress.id} />
-                </div>
-              ))}
-            </div>
-          ) : addressResult.error ? (
-            <div className="account-address-empty account-section-error">
-              <MapPin aria-hidden size={25} strokeWidth={1.5} />
-              <p>Не вдалося завантажити збережену доставку.</p>
-              <Link href="/account">Повторити</Link>
-            </div>
-          ) : (
-            <div className="account-address-empty">
-              <MapPin aria-hidden size={25} strokeWidth={1.5} />
-              <p>Дані доставки збережуться після оформлення замовлення.</p>
-            </div>
-          )}
-        </section>
-
-        <section
-          className="account-notifications-section"
-          id="notifications"
-          aria-labelledby="notifications-title"
-        >
-          <div className="account-section-heading">
-            <h2 id="notifications-title">Сповіщення</h2>
-            <p>Оновлення щодо ваших замовлень.</p>
-            {unreadNotifications ? (
-              <form action={markAllNotificationsRead}>
-                <button className="account-mark-all-button" type="submit">
-                  <CheckCheck aria-hidden size={16} strokeWidth={1.8} />
-                  Позначити всі прочитаними
+                  <LayoutDashboard aria-hidden size={20} strokeWidth={1.8} />
                 </button>
               </form>
             ) : null}
+            <form action={signOut}>
+              <button
+                aria-label="Вийти"
+                className="icon-button"
+                title="Вийти"
+                type="submit"
+              >
+                <LogOut aria-hidden size={20} strokeWidth={1.8} />
+              </button>
+            </form>
           </div>
-          <div className="account-notifications-list">
-            {notificationsResult.error ? (
-              <div className="account-notifications-empty account-section-error">
-                <BellOff aria-hidden size={25} strokeWidth={1.5} />
-                <p>Не вдалося завантажити сповіщення.</p>
-                <Link href="/account#notifications">Повторити</Link>
-              </div>
-            ) : notifications.length ? (
-              notifications.map((notification) => (
-                <article
-                  className={`account-notification-row${
-                    notification.read_at ? "" : " is-unread"
-                  }`}
-                  key={notification.id}
-                >
-                  <span className="account-notification-icon">
-                    <Bell aria-hidden size={17} strokeWidth={1.8} />
-                  </span>
-                  <div className="account-notification-copy">
-                    <strong>{notification.title}</strong>
-                    <p>{notification.body}</p>
-                    <time dateTime={notification.created_at}>
-                      {notificationDateFormatter.format(
-                        new Date(notification.created_at),
-                      )}
-                    </time>
-                  </div>
-                  <div className="account-notification-actions">
-                    {notification.order_id ? (
-                      <Link
-                        className="admin-row-button"
-                        href={`/orders/${notification.order_id}`}
-                        title="Відкрити замовлення"
-                      >
-                        <ArrowUpRight
-                          aria-hidden
-                          size={17}
-                          strokeWidth={1.8}
-                        />
-                        <span className="sr-only">Відкрити замовлення</span>
-                      </Link>
-                    ) : null}
-                    {!notification.read_at ? (
-                      <form action={markNotificationRead}>
-                        <input
-                          name="notificationId"
-                          type="hidden"
-                          value={notification.id}
-                        />
-                        <button
-                          aria-label="Позначити сповіщення прочитаним"
-                          className="admin-row-button"
-                          title="Позначити прочитаним"
-                          type="submit"
-                        >
-                          <Check aria-hidden size={17} strokeWidth={1.8} />
-                        </button>
-                      </form>
-                    ) : null}
-                  </div>
-                </article>
-              ))
-            ) : (
-              <div className="account-notifications-empty">
-                <BellOff aria-hidden size={25} strokeWidth={1.5} />
-                <p>Нових сповіщень поки немає.</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section
-          className="account-orders-section"
-          id="orders"
-          aria-labelledby="orders-title"
-        >
-          <div className="account-section-heading">
-            <h2 id="orders-title">Мої замовлення</h2>
-            <p>Останні замовлення та їх поточний статус.</p>
-          </div>
-          <div className="account-orders-list">
-            {ordersResult.error ? (
-              <div className="account-orders-empty account-section-error">
-                <PackageOpen aria-hidden size={26} strokeWidth={1.5} />
-                <p>Не вдалося завантажити історію замовлень.</p>
-                <Link href="/account#orders">Повторити</Link>
-              </div>
-            ) : orders.length ? (
-              orders.map((order) => (
-                <article className="account-order-row" key={order.id}>
-                  <div>
-                    <strong>Замовлення №{order.order_number}</strong>
-                    <span>
-                      {dateFormatter.format(new Date(order.created_at))} ·{" "}
-                      {order.items?.length ?? 0} позицій
-                    </span>
-                    {order.items?.length ? (
-                      <small className="account-order-products">
-                        {order.items
-                          .slice(0, 2)
-                          .map((item) => `${item.product_name} × ${item.quantity}`)
-                          .join(", ")}
-                        {order.items.length > 2
-                          ? ` та ще ${order.items.length - 2}`
-                          : ""}
-                      </small>
-                    ) : null}
-                  </div>
-                  <div className="account-order-price">
-                    <strong>{priceFormatter.format(order.total)}</strong>
-                    {order.discount_amount > 0 ? (
-                      <span>
-                        Заощаджено{" "}
-                        {priceFormatter.format(order.discount_amount)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span
-                    className={`account-order-status account-order-status-${order.status}`}
-                  >
-                    {orderStatusLabels[order.status]}
-                  </span>
-                  <Link
-                    className="admin-row-button"
-                    href={`/orders/${order.id}`}
-                    title={`Відкрити замовлення №${order.order_number}`}
-                  >
-                    <ArrowUpRight aria-hidden size={17} strokeWidth={1.8} />
-                    <span className="sr-only">
-                      Відкрити замовлення №{order.order_number}
-                    </span>
-                  </Link>
-                </article>
-              ))
-            ) : (
-              <div className="account-orders-empty">
-                <PackageOpen aria-hidden size={26} strokeWidth={1.5} />
-                <p>Ви ще не робили замовлень.</p>
-                <Link href="/catalog">Перейти до каталогу</Link>
-              </div>
-            )}
-          </div>
-        </section>
-          </section>
-        </main>
-        <StoreFooter />
+        </div>
       </div>
-    </CartProvider>
+
+      <dl className="account-details">
+        <div>
+          <dt>Email</dt>
+          <dd>{visibleEmail ?? "Не вказано"}</dd>
+        </div>
+        <div>
+          <dt>Контактний телефон</dt>
+          <dd>{contactPhone || "Не додано"}</dd>
+        </div>
+        <div>
+          <dt>Замовлень</dt>
+          <dd>{orders.length}</dd>
+        </div>
+        <div>
+          <dt>Персональна знижка</dt>
+          <dd>
+            {Number(profile?.discount_percent ?? 0) > 0
+              ? `${Number(profile?.discount_percent)}%`
+              : "Не призначено"}
+          </dd>
+        </div>
+      </dl>
+
+      <nav className="account-quick-links" aria-label="Швидкі дії">
+        <Link href="/catalog">
+          <ShoppingBag aria-hidden size={18} strokeWidth={1.8} />
+          Каталог
+        </Link>
+        <Link href="/wishlist">
+          <Heart aria-hidden size={18} strokeWidth={1.8} />
+          Обране
+        </Link>
+        <Link href="/auth/forgot-password?next=%2Faccount">
+          <KeyRound aria-hidden size={18} strokeWidth={1.8} />
+          Змінити пароль
+        </Link>
+      </nav>
+
+      <section
+        className="account-profile-section"
+        aria-labelledby="profile-title"
+      >
+        <div className="account-section-heading">
+          <h2 id="profile-title">Особисті дані</h2>
+          <p>Вони будуть використані для оформлення замовлень.</p>
+        </div>
+        <ProfileForm
+          avatarUrl={profile?.avatar_url ?? null}
+          contactPhone={contactPhone}
+          email={visibleEmail ?? null}
+          firstName={profile?.first_name ?? ""}
+          lastName={profile?.last_name ?? ""}
+          verifiedPhone={profile?.phone ?? null}
+        />
+      </section>
+
+      <section
+        className="account-address-section"
+        aria-labelledby="address-title"
+      >
+        <div className="account-section-heading">
+          <h2 id="address-title">Збережена доставка</h2>
+          <p>Основні дані для швидкого повторного замовлення.</p>
+        </div>
+        {savedAddresses.length ? (
+          <div className="account-address-list">
+            {savedAddresses.map((savedAddress) => (
+              <div className="account-address-details" key={savedAddress.id}>
+                <span className="account-address-icon">
+                  <MapPin aria-hidden size={20} strokeWidth={1.7} />
+                </span>
+                <div>
+                  <strong>
+                    {savedAddress.label}
+                    {savedAddress.is_default ? " · Основна" : ""}
+                  </strong>
+                  <p>
+                    {savedAddress.first_name} {savedAddress.last_name} ·{" "}
+                    {savedAddress.phone}
+                  </p>
+                  <p>
+                    {deliveryMethodLabels[savedAddress.delivery_method]} ·{" "}
+                    {savedAddress.city}, {savedAddress.delivery_details}
+                  </p>
+                </div>
+                <DeleteAddressButton addressId={savedAddress.id} />
+              </div>
+            ))}
+          </div>
+        ) : addressResult.error ? (
+          <div className="account-address-empty account-section-error">
+            <MapPin aria-hidden size={25} strokeWidth={1.5} />
+            <p>Не вдалося завантажити збережену доставку.</p>
+            <Link href="/account">Повторити</Link>
+          </div>
+        ) : (
+          <div className="account-address-empty">
+            <MapPin aria-hidden size={25} strokeWidth={1.5} />
+            <p>Дані доставки збережуться після оформлення замовлення.</p>
+          </div>
+        )}
+      </section>
+
+      <section
+        className="account-notifications-section"
+        id="notifications"
+        aria-labelledby="notifications-title"
+      >
+        <div className="account-section-heading">
+          <h2 id="notifications-title">Сповіщення</h2>
+          <p>Оновлення щодо ваших замовлень.</p>
+          {unreadNotifications ? (
+            <form action={markAllNotificationsRead}>
+              <button className="account-mark-all-button" type="submit">
+                <CheckCheck aria-hidden size={16} strokeWidth={1.8} />
+                Позначити всі прочитаними
+              </button>
+            </form>
+          ) : null}
+        </div>
+        <div className="account-notifications-list">
+          {notificationsResult.error ? (
+            <div className="account-notifications-empty account-section-error">
+              <BellOff aria-hidden size={25} strokeWidth={1.5} />
+              <p>Не вдалося завантажити сповіщення.</p>
+              <Link href="/account#notifications">Повторити</Link>
+            </div>
+          ) : notifications.length ? (
+            notifications.map((notification) => (
+              <article
+                className={`account-notification-row${
+                  notification.read_at ? "" : " is-unread"
+                }`}
+                key={notification.id}
+              >
+                <span className="account-notification-icon">
+                  <Bell aria-hidden size={17} strokeWidth={1.8} />
+                </span>
+                <div className="account-notification-copy">
+                  <strong>{notification.title}</strong>
+                  <p>{notification.body}</p>
+                  <time dateTime={notification.created_at}>
+                    {notificationDateFormatter.format(
+                      new Date(notification.created_at),
+                    )}
+                  </time>
+                </div>
+                <div className="account-notification-actions">
+                  {notification.order_id ? (
+                    <Link
+                      className="admin-row-button"
+                      href={`/orders/${notification.order_id}`}
+                      title="Відкрити замовлення"
+                    >
+                      <ArrowUpRight
+                        aria-hidden
+                        size={17}
+                        strokeWidth={1.8}
+                      />
+                      <span className="sr-only">Відкрити замовлення</span>
+                    </Link>
+                  ) : null}
+                  {!notification.read_at ? (
+                    <form action={markNotificationRead}>
+                      <input
+                        name="notificationId"
+                        type="hidden"
+                        value={notification.id}
+                      />
+                      <button
+                        aria-label="Позначити сповіщення прочитаним"
+                        className="admin-row-button"
+                        title="Позначити прочитаним"
+                        type="submit"
+                      >
+                        <Check aria-hidden size={17} strokeWidth={1.8} />
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              </article>
+            ))
+          ) : (
+            <div className="account-notifications-empty">
+              <BellOff aria-hidden size={25} strokeWidth={1.5} />
+              <p>Нових сповіщень поки немає.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section
+        className="account-orders-section"
+        id="orders"
+        aria-labelledby="orders-title"
+      >
+        <div className="account-section-heading">
+          <h2 id="orders-title">Мої замовлення</h2>
+          <p>Останні замовлення та їх поточний статус.</p>
+        </div>
+        <div className="account-orders-list">
+          {ordersResult.error ? (
+            <div className="account-orders-empty account-section-error">
+              <PackageOpen aria-hidden size={26} strokeWidth={1.5} />
+              <p>Не вдалося завантажити історію замовлень.</p>
+              <Link href="/account#orders">Повторити</Link>
+            </div>
+          ) : orders.length ? (
+            orders.map((order) => (
+              <article className="account-order-row" key={order.id}>
+                <div>
+                  <strong>Замовлення №{order.order_number}</strong>
+                  <span>
+                    {dateFormatter.format(new Date(order.created_at))} ·{" "}
+                    {order.items?.length ?? 0} позицій
+                  </span>
+                  {order.items?.length ? (
+                    <small className="account-order-products">
+                      {order.items
+                        .slice(0, 2)
+                        .map((item) => `${item.product_name} × ${item.quantity}`)
+                        .join(", ")}
+                      {order.items.length > 2
+                        ? ` та ще ${order.items.length - 2}`
+                        : ""}
+                    </small>
+                  ) : null}
+                </div>
+                <div className="account-order-price">
+                  <strong>{priceFormatter.format(order.total)}</strong>
+                  {order.discount_amount > 0 ? (
+                    <span>
+                      Заощаджено{" "}
+                      {priceFormatter.format(order.discount_amount)}
+                    </span>
+                  ) : null}
+                </div>
+                <span
+                  className={`account-order-status account-order-status-${order.status}`}
+                >
+                  {orderStatusLabels[order.status]}
+                </span>
+                <Link
+                  className="admin-row-button"
+                  href={`/orders/${order.id}`}
+                  title={`Відкрити замовлення №${order.order_number}`}
+                >
+                  <ArrowUpRight aria-hidden size={17} strokeWidth={1.8} />
+                  <span className="sr-only">
+                    Відкрити замовлення №{order.order_number}
+                  </span>
+                </Link>
+              </article>
+            ))
+          ) : (
+            <div className="account-orders-empty">
+              <PackageOpen aria-hidden size={26} strokeWidth={1.5} />
+              <p>Ви ще не робили замовлень.</p>
+              <Link href="/catalog">Перейти до каталогу</Link>
+            </div>
+          )}
+        </div>
+      </section>
+        </section>
+      </main>
+      <StoreFooter />
+    </div>
   );
 }

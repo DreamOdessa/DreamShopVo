@@ -8,28 +8,6 @@ import { getStorefrontHomeCatalog } from "../../lib/catalog";
 import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
 
-const requestedShowcaseCategories = [
-  { id: "fruit-chips", name: "Фруктові чипси", terms: ["чіп", "чип", "chips"] },
-  { id: "fruit-powders", name: "Фруктові пудри", terms: ["пудр", "powder"] },
-  { id: "sweets", name: "Солодощі", terms: ["солод", "цукер", "candy", "sweet"] },
-  { id: "syrups", name: "Сиропи", terms: ["сироп", "syrup"] },
-  { id: "dried-flowers", name: "Сухоцвіти", terms: ["сухоцв", "dried-flower"] },
-  { id: "natural-teas", name: "Натуральні чаї", terms: ["чай", "tea"] },
-  {
-    id: "cocktail-decorations",
-    name: "Прикраси для коктейлів",
-    terms: ["прикраш", "коктейл", "decor", "cocktail"],
-  },
-] as const;
-
-function categoryMatches(
-  category: { name: string; slug: string },
-  terms: readonly string[],
-) {
-  const identity = `${category.slug} ${category.name}`.toLocaleLowerCase("uk-UA");
-  return terms.some((term) => identity.includes(term));
-}
-
 export function StoreHome() {
   return (
     <main className="store-home">
@@ -88,41 +66,13 @@ async function StoreHomeCatalog() {
     );
   }
   const { popularProducts, showcaseCategories } = homeCatalog;
-  const completeShowcaseCategories = requestedShowcaseCategories.map((requested) => {
-    const existing = showcaseCategories.find(({ category }) =>
-      categoryMatches(category, requested.terms),
-    );
-
-    if (existing) {
-      return {
-        category: {
-          ...existing.category,
-          href: `/catalog/${existing.category.slug}`,
-          name: requested.name,
-        },
-        products: existing.products,
-      };
-    }
-
-    return {
-      category: {
-        cover: null,
-        description: "Категорія готується до наповнення.",
-        href: "/catalog",
-        id: `showcase-${requested.id}`,
-        name: requested.name,
-        slug: requested.id,
-      },
-      products: [],
-    };
-  });
-
   return (
     <>
-      {completeShowcaseCategories.length ? (
+      {showcaseCategories.length ? (
         <OrangeCategoryShowcase
-          categories={completeShowcaseCategories.map(({ category, products }) => ({
+          categories={showcaseCategories.map(({ category, products }) => ({
             ...category,
+            href: `/catalog/${encodeURIComponent(category.slug)}`,
             products: products.map(({ id, images }) => ({ id, images })),
           }))}
         />
@@ -132,12 +82,12 @@ async function StoreHomeCatalog() {
         </section>
       )}
 
-      <section className="store-home-products">
+      <section className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
           <div className="store-home-section-heading">
             <div>
               <p>Вибір DreamShop</p>
-              <h2>Популярні товари</h2>
+              <h2 id="home-products-heading">Популярні товари</h2>
             </div>
             <Link href="/catalog">
               Дивитися всі

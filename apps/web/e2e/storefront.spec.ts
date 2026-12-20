@@ -261,9 +261,11 @@ test("authenticated checkout opens the test confirmation and clears the cart", a
   page,
 }) => {
   await authenticateAsFixtureAdmin(context);
-  await openPublicPage(page);
-  await page.evaluate((item) => {
-    localStorage.setItem("dreamshop_cart_v1", JSON.stringify([item]));
+  await page.addInitScript((item) => {
+    if (!sessionStorage.getItem("dreamshop-checkout-test-seeded")) {
+      localStorage.setItem("dreamshop_cart_v1", JSON.stringify([item]));
+      sessionStorage.setItem("dreamshop-checkout-test-seeded", "1");
+    }
   }, fixtureCartItem);
   await openPublicPage(page, "/checkout");
 

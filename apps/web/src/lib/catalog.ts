@@ -2,6 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 
 import { CATALOG_CACHE_TAG } from "./catalog-cache";
+import { catalogRouteSlug } from "./catalog-route-slug";
 import type { CatalogFilters, CatalogSort } from "./catalog-filters";
 import { createPublicClient } from "./supabase/public";
 
@@ -168,7 +169,9 @@ const getCachedCatalogCategory = unstable_cache(async (slug: string) => {
   return data ? mapCategory(data) : null;
 }, ["catalog-category"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
 
-export const getCatalogCategory = cache(getCachedCatalogCategory);
+export const getCatalogCategory = cache((slug: string) =>
+  getCachedCatalogCategory(catalogRouteSlug(slug)),
+);
 
 function escapedSearchPattern(value: string) {
   return `%${value.replace(/[\\%_]/g, "\\$&")}%`;
@@ -511,4 +514,6 @@ const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
   return data ? mapProduct(data) : null;
 }, ["catalog-product"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
 
-export const getCatalogProduct = cache(getCachedCatalogProduct);
+export const getCatalogProduct = cache((slug: string) =>
+  getCachedCatalogProduct(catalogRouteSlug(slug)),
+);

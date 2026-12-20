@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { getStorefrontHomeCatalog } from "../../lib/catalog";
 
@@ -29,12 +30,63 @@ function categoryMatches(
   return terms.some((term) => identity.includes(term));
 }
 
-export async function StoreHome() {
-  const homeCatalogResult = await Promise.allSettled([getStorefrontHomeCatalog()]);
-  const homeCatalog =
-    homeCatalogResult[0].status === "fulfilled"
-      ? homeCatalogResult[0].value
-      : { popularProducts: [], showcaseCategories: [] };
+export function StoreHome() {
+  return (
+    <main className="store-home">
+      <section className="store-home-hero" aria-labelledby="store-home-title">
+        <div className="store-home-hero-content">
+          <div className="store-home-emblem">
+            <Image
+              alt="DreamShop"
+              className="store-home-hero-logo"
+              height={945}
+              preload
+              sizes="(max-width: 520px) 84vw, (max-width: 900px) 56vw, 600px"
+              src="/logo.png"
+              width={1483}
+            />
+          </div>
+          <div className="store-home-hero-copy">
+            <p className="store-home-eyebrow">DreamShop · Одеса</p>
+            <h1 id="store-home-title">
+              Фруктові чипси та прикраси для коктейлів
+            </h1>
+            <p className="store-home-hero-description">
+              Натуральні продукти для перекусів, напоїв і гарної подачі.
+            </p>
+            <Link className="store-home-primary-action" href="/catalog">
+              До каталогу
+              <ArrowRight aria-hidden size={18} />
+            </Link>
+          </div>
+        </div>
+      </section>
+      <Suspense
+        fallback={
+          <div className="store-home-catalog-loading" role="status">
+            Завантажуємо добірку товарів…
+          </div>
+        }
+      >
+        <StoreHomeCatalog />
+      </Suspense>
+    </main>
+  );
+}
+
+async function StoreHomeCatalog() {
+  let homeCatalog: Awaited<ReturnType<typeof getStorefrontHomeCatalog>>;
+  try {
+    homeCatalog = await getStorefrontHomeCatalog();
+  } catch (error) {
+    console.error("DreamShop homepage catalog unavailable", error);
+    return (
+      <section className="store-home-section store-home-catalog-loading">
+        <p>Не вдалося завантажити добірку товарів.</p>
+        <a href="/">Спробувати ще раз</a>
+      </section>
+    );
+  }
   const { popularProducts, showcaseCategories } = homeCatalog;
   const completeShowcaseCategories = requestedShowcaseCategories.map((requested) => {
     const existing = showcaseCategories.find(({ category }) =>
@@ -66,51 +118,7 @@ export async function StoreHome() {
   });
 
   return (
-    <main className="store-home">
-      <section className="store-home-hero" aria-labelledby="store-home-title">
-        <div className="store-home-hero-content">
-          <Image
-            alt="DreamShop"
-            className="store-home-hero-logo"
-            height={945}
-            priority
-            src="/logo.png"
-            width={1483}
-          />
-          <p className="store-home-eyebrow">DreamShop · Одеса</p>
-          <h1 id="store-home-title">
-            Фруктові чипси та прикраси для коктейлів
-          </h1>
-          <span>
-            Натуральні продукти для перекусів, напоїв і гарної подачі.
-          </span>
-          <Link className="store-home-primary-action" href="/catalog">
-            До каталогу
-            <ArrowRight aria-hidden size={18} />
-          </Link>
-        </div>
-        <div className="store-home-hero-art" aria-hidden="true">
-          <span className="store-home-hero-art-label">Апельсинові чипси</span>
-          <Image
-            className="store-home-hero-art-image store-home-hero-art-image-main"
-            src="/showcase/orange/chips.webp"
-            alt=""
-            fill
-            priority
-            sizes="(max-width: 760px) 72vw, 42vw"
-          />
-          <Image
-            className="store-home-hero-art-image store-home-hero-art-image-accent"
-            src="/showcase/orange/orange.webp"
-            alt=""
-            width={260}
-            height={260}
-            sizes="180px"
-          />
-          <span className="store-home-hero-art-caption">Сушимо дбайливо<br />зберігаємо смак</span>
-        </div>
-      </section>
-
+    <>
       {completeShowcaseCategories.length ? (
         <OrangeCategoryShowcase
           categories={completeShowcaseCategories.map(({ category, products }) => ({
@@ -152,6 +160,6 @@ export async function StoreHome() {
           )}
         </div>
       </section>
-    </main>
+    </>
   );
 }

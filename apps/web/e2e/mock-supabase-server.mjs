@@ -82,6 +82,30 @@ const products = [
     stock_quantity: 0,
     weight: "50 г",
   },
+  {
+    category: {
+      id: category.id,
+      is_active: true,
+      name: category.name,
+      slug: category.slug,
+    },
+    category_id: category.id,
+    created_at: "2026-08-18T09:00:00.000Z",
+    description: "Сироп для тестового каталогу.",
+    id: "77777777-7777-4777-8777-777777777777",
+    in_stock: true,
+    is_active: true,
+    is_popular: false,
+    media: [],
+    name: "Сироп Жасмин",
+    organic: false,
+    original_price: null,
+    price: 155,
+    slug: "syrup-жасмин",
+    sort_order: 3,
+    stock_quantity: 7,
+    weight: "250 мл",
+  },
 ];
 
 const fixtureAdmin = {
@@ -166,6 +190,13 @@ const order = {
   user_id: fixtureAdmin.id,
 };
 
+const testCheckoutOrder = {
+  ...order,
+  id: "88888888-8888-4888-8888-888888888888",
+  order_number: 1043,
+  status: "pending",
+};
+
 const notification = {
   body: "Замовлення №1042 прийнято в обробку.",
   created_at: "2026-08-20T10:35:00.000Z",
@@ -190,6 +221,9 @@ function matchingProducts(searchParams) {
   const idFilter = searchParams.get("id");
   const categoryId = searchParams.get("category_id");
   const isPopular = searchParams.get("is_popular");
+  const name = searchParams.get("name")?.replace(/^ilike\.%|%$/g, "").toLowerCase();
+  const prices = searchParams.getAll("price");
+  const availableOnly = searchParams.get("in_stock") === "eq.true";
   const excludedId = idFilter?.startsWith("neq.")
     ? idFilter.replace("neq.", "")
     : null;
@@ -201,6 +235,12 @@ function matchingProducts(searchParams) {
     if (categoryId && product.category_id !== categoryId.replace("eq.", "")) return false;
     if (isPopular && product.is_popular !== (isPopular === "eq.true")) return false;
     if (slug && product.slug !== slug.replace("eq.", "")) return false;
+    if (name && !product.name.toLowerCase().includes(name)) return false;
+    if (availableOnly && !product.in_stock) return false;
+    for (const price of prices) {
+      if (price.startsWith("gte.") && product.price < Number(price.slice(4))) return false;
+      if (price.startsWith("lte.") && product.price > Number(price.slice(4))) return false;
+    }
     if (exactId && product.id !== exactId) return false;
     return product.id !== excludedId;
   });
@@ -255,7 +295,9 @@ const mockSupabase = createServer((request, response) => {
 
   if (url.pathname === "/rest/v1/orders") {
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
-    const rows = exactId && order.id !== exactId ? [] : [order];
+    const rows = exactId
+      ? [order, testCheckoutOrder].filter((entry) => entry.id === exactId)
+      : [order];
     sendJson(response, rows, rows.length);
     return;
   }
@@ -275,6 +317,20 @@ const mockSupabase = createServer((request, response) => {
       { created_at: order.created_at, id: 1, status: "pending" },
       { created_at: "2026-08-20T10:35:00.000Z", id: 2, status: "processing" },
     ]);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/rpc/create_order" && request.method === "POST") {
+    if (!hasBearerToken(request)) {
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end(JSON.stringify({ code: "42501" }));
+      return;
+    }
+    sendJson(response, [{
+      order_id: testCheckoutOrder.id,
+      order_number: testCheckoutOrder.order_number,
+      total: testCheckoutOrder.total,
+    }]);
     return;
   }
 

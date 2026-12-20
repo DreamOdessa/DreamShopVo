@@ -227,8 +227,6 @@ export function OrangeCategoryShowcase({ categories }: OrangeCategoryShowcasePro
       sceneParts[0].decorations.forEach((decoration) => {
         gsap.set(decoration, { autoAlpha: 1, ...entryPose(decoration) });
       });
-      setMotionReady(true);
-
       const syncScrollToStep = (index: number) => {
         if (!pinTrigger || sceneParts.length < 2) return;
         const progress = index / (sceneParts.length - 1);
@@ -401,6 +399,7 @@ export function OrangeCategoryShowcase({ categories }: OrangeCategoryShowcasePro
         trigger: root,
       });
       isPinned = pinTrigger.isActive;
+      setMotionReady(true);
 
       return () => {
         window.removeEventListener("wheel", onWheel);

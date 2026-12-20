@@ -204,6 +204,44 @@ test("authenticated and admin references have no serious or critical axe violati
   }
 });
 
+test("the homepage keeps its full-screen emblem and disables motion on request", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openPublicPage(page);
+  const mark = page.locator(".store-home-emblem");
+  const catalogLink = page.getByRole("link", { name: "До каталогу", exact: true }).first();
+  expect((await mark.boundingBox())?.width).toBeGreaterThan(300);
+  expect((await catalogLink.boundingBox())?.y).toBeLessThan(790);
+  await expect(mark).toHaveCSS("animation-name", "none");
+  await catalogLink.click();
+  await expect(page).toHaveURL(/\/catalog$/);
+  await expect(page.locator(".store-route-enter")).toHaveCSS("animation-name", "none");
+  await expect(page.getByRole("heading", { level: 1, name: "Каталог" })).toBeVisible();
+});
+
+test("Cyrillic product links survive direct loads and navigation", async ({ page }) => {
+  const slug = "syrup-жасмин";
+  await openPublicPage(page, "/catalog");
+  await page.getByRole("link", { name: "Сироп Жасмин", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Сироп Жасмин", level: 1 })).toBeVisible();
+  await openPublicPage(page, `/product/${encodeURIComponent(slug)}`);
+  await expect(page.getByRole("heading", { name: "Сироп Жасмин", level: 1 })).toBeVisible();
+});
+
+test("catalog search, filters, and reset work together", async ({ page }) => {
+  await openPublicPage(page, "/catalog");
+  await page.getByRole("searchbox", { name: "Пошук товарів" }).fill("манго");
+  await page.locator(".catalog-filter-disclosure > summary:visible").click();
+  await page.getByRole("checkbox", { name: "Тільки в наявності" }).check();
+  await page.getByLabel("Ціна від").fill("175");
+  await page.getByRole("button", { name: "Знайти", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Результати пошуку" })).toBeVisible();
+  await expect(page.locator(".product-card")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Мангові чипси", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Скинути", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Усі товари" })).toBeVisible();
+});
+
 test("adding a product preserves quantity into the cart", async ({ page }) => {
   await openPublicPage(page, "/product/mango-chips");
   const increase = page.getByRole("button", { name: "Збільшити кількість" });
@@ -216,6 +254,31 @@ test("adding a product preserves quantity into the cart", async ({ page }) => {
   await openPublicPage(page, "/cart");
   await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
   await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+});
+
+test("authenticated checkout opens the test confirmation and clears the cart", async ({
+  context,
+  page,
+}) => {
+  await authenticateAsFixtureAdmin(context);
+  await openPublicPage(page);
+  await page.evaluate((item) => {
+    localStorage.setItem("dreamshop_cart_v1", JSON.stringify([item]));
+  }, fixtureCartItem);
+  await openPublicPage(page, "/checkout");
+
+  const submit = page.getByRole("button", { name: "Підтвердити замовлення" });
+  page.setDefaultNavigationTimeout(12_000);
+  await expect(submit).toBeEnabled();
+  if (!(await page.getByLabel("Прізвище").inputValue())) {
+    await page.getByLabel("Прізвище").fill("Тестова");
+  }
+  await submit.click();
+  await page.waitForURL("**/orders/88888888-8888-4888-8888-888888888888");
+  await expect(page.getByRole("heading", { name: "Дякуємо, замовлення прийнято" })).toBeVisible();
+  await expect.poll(() => page.evaluate(
+    () => JSON.parse(localStorage.getItem("dreamshop_cart_v1") || "[]").length,
+  )).toBe(0);
 });
 
 test("private storefront routes preserve the sign-in handoff", async ({ page }) => {
@@ -471,8 +534,20 @@ test("homepage showcase advances exactly one complete category per gesture", asy
   await openPublicPage(page);
 
   const showcase = page.locator("#home-categories");
-  await showcase.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY + 2));
   await expect(showcase).toHaveClass(/is-motion-ready/);
+  await showcase.evaluate(async (element) => {
+    const pinAnchor = element.parentElement?.classList.contains("pin-spacer")
+      ? element.parentElement
+      : element;
+    window.scrollTo({
+      top: pinAnchor.getBoundingClientRect().top + window.scrollY + 8,
+      behavior: "instant",
+    });
+    // ScrollTrigger updates its active state on the next frame.
+    await new Promise<void>((resolve) => requestAnimationFrame(
+      () => requestAnimationFrame(() => resolve()),
+    ));
+  });
   await expect(showcase.locator(".orange-category-showcase-step strong")).toHaveText("01");
 
   await page.evaluate(async () => {

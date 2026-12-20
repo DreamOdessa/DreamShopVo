@@ -17,6 +17,7 @@ Use the matching project skill from `.agents/skills/<skill-name>/SKILL.md` when 
 
 - `marketplace-code-audit`: broad review of storefront, admin, catalog, cart, checkout, orders and data flows.
 - `marketplace-bug-fix`: reproduce, isolate, fix, and regression-check a reported marketplace defect.
+- `unslop`: polish visual direction and remove generic UI styling while preserving the brand and purchase flow. Pair it with `marketplace-ui-review` for responsive and accessibility checks.
 - `marketplace-ui-review`: inspect responsive layout, accessibility, interaction states, and marketplace usability.
 - `performance-review`: inspect bundle size, rendering, data fetching, image delivery, and loading behavior.
 - `security-review`: inspect auth, authorization, Supabase RLS, Worker code, secrets, uploads, input validation, and dependencies.
@@ -24,6 +25,14 @@ Use the matching project skill from `.agents/skills/<skill-name>/SKILL.md` when 
 - `dead-code-cleanup`: identify unused code and dependencies with evidence before removing anything.
 
 For a review, report findings first with severity and file/line references, then assumptions, test gaps, and a short summary. Do not claim a fix without verification.
+
+## Storefront Design Tooling
+
+- Use the existing design system in `apps/web/src/app/styles/` and references in `docs/design-reference/`.
+- Reuse Lucide React for icons, CSS for simple motion, and the installed GSAP for sequences that need orchestration. Follow reduced-motion preferences.
+- Check desktop and mobile with the existing Playwright fixture and axe checks. Use `https://dreamshop-next.vercel.app/` for live storefront QA.
+- Unslop is a design aid, not permission to publish or change production data. Keep reference images separate from the live catalog. Prefer the project's own Playwright workflow over optional upstream scripts; review scripts before executing them and avoid capturing signed-in or customer data.
+- Prefer Astra 6.3 for non-design tasks when available in the current Codex environment. Do not treat it as selected until the runtime confirms it; report when it cannot be used.
 
 ## Working Rules
 

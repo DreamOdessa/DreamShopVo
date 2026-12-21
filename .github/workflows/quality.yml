@@ -2,7 +2,7 @@ name: Quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, qa/dreamshop-storefront]
   pull_request:
     branches: [main]
 
@@ -42,10 +42,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:migration-boundary
       - run: npm test
-      - name: Install Chromium for storefront checks
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browsers for storefront checks
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify production fixture build and storefront flows
-        run: npm run test:e2e:chromium
+        run: npm run test:e2e
 
   cloudflare-worker:
     name: Cloudflare Worker

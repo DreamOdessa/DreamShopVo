@@ -13,6 +13,7 @@ import styles from "./shopping-extras.module.css";
 
 type AddToCartButtonProps = {
   compact?: boolean;
+  displayPrice?: number;
   mobileDock?: boolean;
   product: CartProduct;
 };
@@ -21,6 +22,7 @@ type AddState = "added" | "full" | "idle" | "limit";
 
 export function AddToCartButton({
   compact = false,
+  displayPrice,
   mobileDock = false,
   product,
 }: AddToCartButtonProps) {
@@ -64,7 +66,8 @@ export function AddToCartButton({
     ? Math.max(0, stockLimit - (existing?.quantity ?? 0))
     : 0;
   const selectedQuantity = Math.min(quantity, availableQuantity);
-  const maxMessage = canAddLine ? "Увесь доступний залишок у кошику" : "Кошик заповнений";
+  const maxMessage = !canAddLine ? "Кошик заповнений" : product.stockQuantity == null || product.stockQuantity > MAX_CART_QUANTITY
+    ? "Досягнуто обмеження кількості в кошику" : "Увесь доступний залишок у кошику";
 
   const label = !product.inStock
     ? "Немає в наявності"
@@ -165,7 +168,7 @@ export function AddToCartButton({
       {button}
       {inlineAbove && hydrated && product.inStock ? (
         <section className={styles.mobileBuy} aria-label="Швидка покупка">
-          <span>{new Intl.NumberFormat("uk-UA", { style: "currency", currency: "UAH" }).format(product.price)}</span>
+          <span>{new Intl.NumberFormat("uk-UA", { style: "currency", currency: "UAH" }).format(displayPrice ?? product.price)}</span>
           <button
             className="store-primary-action"
             disabled={availableQuantity === 0}
@@ -174,10 +177,10 @@ export function AddToCartButton({
           >{label}</button>
         </section>
       ) : null}
-      {hydrated && (existing || (product.inStock && !canAddLine)) ? (
+      {hydrated && product.inStock ? (
         <p className="product-quantity-note" role="status">
           {existing ? `У кошику: ${existing.quantity} шт. ` : ""}
-          {availableQuantity ? `Можна додати ще ${availableQuantity} шт.` : maxMessage}
+          {availableQuantity ? `Можна додати ${existing ? "ще " : "до "}${availableQuantity} шт.` : maxMessage}
         </p>
       ) : null}
     </div>

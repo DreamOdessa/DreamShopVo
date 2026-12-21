@@ -1,12 +1,13 @@
 "use client";
 
 import { LoaderCircle, Save } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import {
   initialAdminActionState,
   type AdminActionState,
 } from "../action-state";
+import styles from "../operations.module.css";
 import { updateCustomerDiscount } from "./actions";
 
 type CustomerDiscountFormProps = {
@@ -18,19 +19,30 @@ export function CustomerDiscountForm({
   customerId,
   discountPercent,
 }: CustomerDiscountFormProps) {
+  const [draft, setDraft] = useState<string | null>(null);
   const [state, formAction, pending] = useActionState<
-    AdminActionState,
-    FormData
-  >(updateCustomerDiscount, initialAdminActionState);
+    AdminActionState & { savedDiscount?: number }, FormData
+  >(async (previous, submitted) => {
+    const result = await updateCustomerDiscount(previous, submitted);
+    if (result.status !== "success") return { ...result, savedDiscount: previous.savedDiscount };
+    setDraft(null);
+    return { ...result, savedDiscount: Number(submitted.get("discount")) };
+  }, initialAdminActionState);
+
+  const savedDiscount = state.savedDiscount ?? discountPercent;
+  const value = draft ?? String(savedDiscount);
+  const changed = value !== "" && Number(value) !== savedDiscount;
 
   return (
-    <form action={formAction} className="admin-customer-discount-form">
+    <form action={formAction} className={`admin-customer-discount-form ${styles.discountForm}`}>
       <input name="customerId" type="hidden" value={customerId} />
+      <p className={styles.discountOriginal}>Збережено: {new Intl.NumberFormat("uk-UA").format(savedDiscount)}%</p>
       <label>
         <span className="sr-only">Персональна знижка у відсотках</span>
         <input
           aria-label="Персональна знижка у відсотках"
-          defaultValue={discountPercent}
+          value={value}
+          onChange={(event) => setDraft(event.target.value)}
           inputMode="decimal"
           max="100"
           min="0"
@@ -41,7 +53,7 @@ export function CustomerDiscountForm({
         />
         <span aria-hidden>%</span>
       </label>
-      <button disabled={pending} title="Зберегти знижку" type="submit">
+      <button disabled={pending || !changed} title="Зберегти знижку" type="submit">
         {pending ? (
           <LoaderCircle aria-hidden className="auth-spinner" size={16} />
         ) : (
@@ -54,7 +66,7 @@ export function CustomerDiscountForm({
         className={`admin-message admin-message-${state.status}`}
         role={state.status === "error" ? "alert" : "status"}
       >
-        {state.message}
+        {state.status !== "success" || !changed ? state.message : null}
       </p>
     </form>
   );

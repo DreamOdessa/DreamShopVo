@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   MapPin,
   PackageOpen,
   Percent,
@@ -16,10 +15,10 @@ import { getAdminContext } from "../../../../lib/auth/admin";
 import { isTelegramAuthEmail } from "../../../../lib/auth/telegram";
 import {
   isOrderStatus,
-  orderStatusLabels,
   type OrderStatus,
 } from "../../../../lib/orders";
 
+import { AdminOrderCard } from "../../orders/order-card";
 import { AdminNavigation } from "../../admin-navigation";
 import { CustomerDiscountForm } from "../customer-discount-form";
 
@@ -357,39 +356,13 @@ export default async function AdminCustomerPage({
             <div className="admin-orders-list">
               {orders.length ? (
                 orders.map((order) => (
-                  <article className="admin-order-row" key={order.id}>
-                    <div className="admin-order-number">
-                      <strong>№{order.order_number}</strong>
-                      <span>{dateFormatter.format(new Date(order.created_at))}</span>
-                    </div>
-                    <div>
-                      <strong>{order.delivery_city}</strong>
-                      <span>Позицій: {order.items?.length ?? 0}</span>
-                    </div>
-                    <div>
-                      <strong>{priceFormatter.format(order.total)}</strong>
-                      <span>
-                        {order.discount_amount > 0
-                          ? `Знижка ${priceFormatter.format(order.discount_amount)}`
-                          : "Без знижки"}
-                      </span>
-                    </div>
-                    <span
-                      className={`admin-order-status admin-order-status-${order.status}`}
-                    >
-                      {orderStatusLabels[order.status]}
-                    </span>
-                    <Link
-                      className="admin-row-button"
-                      href={`/admin/orders/${order.id}`}
-                      title={`Відкрити замовлення №${order.order_number}`}
-                    >
-                      <ArrowUpRight aria-hidden size={17} strokeWidth={1.8} />
-                      <span className="sr-only">
-                        Відкрити замовлення №{order.order_number}
-                      </span>
-                    </Link>
-                  </article>
+                  <AdminOrderCard key={order.id} id={order.id} number={order.order_number}
+                    status={order.status} createdAt={order.created_at}
+                    total={priceFormatter.format(order.total)}
+                    subject={order.delivery_city}
+                    detail={`Позицій: ${order.items?.length ?? 0} · ${order.discount_amount > 0 ? `Знижка ${priceFormatter.format(order.discount_amount)}` : "Без знижки"}`}
+                    back={customerHref(id, currentPage)}
+                  />
                 ))
               ) : (
                 <div className="admin-empty">

@@ -57,6 +57,8 @@ export function CheckoutForm({
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
   const [quoteRefresh, setQuoteRefresh] = useState(0);
   const [quoteResult, setQuoteResult] = useState<{ key: string; quote?: StoreOrderQuote; message?: string } | null>(null);
+  const [isPrivatePerson, setIsPrivatePerson] = useState(initialAddress?.isPrivatePerson ?? true);
+  const [establishmentName, setEstablishmentName] = useState(initialAddress?.establishmentName ?? "");
   const router = useRouter();
   const checkoutItems = JSON.stringify(items.map(({ id, quantity }) => ({ productId: id, quantity })));
   const quoteKey = JSON.stringify([checkoutItems, appliedPromoCode, quoteRefresh]);
@@ -245,6 +247,16 @@ export function CheckoutForm({
                 </small>
               ) : null}
             </label>
+            <label className="checkout-check checkout-check-inline">
+              <input checked={!isPrivatePerson} onChange={(event) => setIsPrivatePerson(!event.target.checked)} type="checkbox" />
+              <span>Замовляю для закладу</span>
+            </label>
+            {isPrivatePerson ? <input name="isPrivatePerson" type="hidden" value="on" /> : (
+              <label className="checkout-field">
+                <span>Назва закладу <small>(необов’язково)</small></span>
+                <input autoComplete="organization" value={establishmentName} onChange={(event) => setEstablishmentName(event.target.value)} maxLength={160} name="establishmentName" />
+              </label>
+            )}
           </div>
         </section>
 
@@ -262,22 +274,6 @@ export function CheckoutForm({
               }}
               initialAddress={initialAddress}
             />
-            <label className="checkout-field checkout-field-wide">
-              <span>Назва закладу (необов’язково)</span>
-              <input
-                defaultValue={initialAddress?.establishmentName ?? ""}
-                maxLength={160}
-                name="establishmentName"
-              />
-            </label>
-            <label className="checkout-check">
-              <input
-                defaultChecked={initialAddress?.isPrivatePerson ?? true}
-                name="isPrivatePerson"
-                type="checkbox"
-              />
-              <span>Приватна особа</span>
-            </label>
             <label className="checkout-check">
               <input defaultChecked name="saveAddress" type="checkbox" />
               <span>Зберегти дані доставки</span>
@@ -288,7 +284,7 @@ export function CheckoutForm({
         <section className="checkout-section" aria-labelledby="payment-title">
           <div className="checkout-section-heading">
             <span>3</span>
-            <h2 id="payment-title">Оплата та коментар</h2>
+            <h2 id="payment-title">Оплата</h2>
           </div>
           <div className="checkout-field-grid">
             <label className="checkout-field checkout-field-wide">
@@ -300,20 +296,20 @@ export function CheckoutForm({
                   Онлайн карткою (скоро)
                 </option>
               </select>
-              <small>
-                Переказ на рахунок тимчасово недоступний: реквізити ще
-                уточнюються.
-              </small>
+              <small>Онлайн-оплата ще не підключена. Переказ на рахунок тимчасово недоступний: реквізити уточнюються.</small>
             </label>
-            <label className="checkout-field checkout-field-wide">
+          </div>
+          <fieldset className="checkout-extra">
+            <legend>Додаткова інформація</legend>
+            <label className="checkout-field">
               <span>Коментар (необов’язково)</span>
               <textarea maxLength={1000} name="note" rows={3} />
             </label>
             <label className="checkout-check">
               <input name="contactForClarification" type="checkbox" />
-              <span>Зателефонувати для уточнення</span>
+              <span>Зателефонувати мені, якщо потрібно уточнити замовлення</span>
             </label>
-          </div>
+          </fieldset>
         </section>
       </div>
 
@@ -324,7 +320,7 @@ export function CheckoutForm({
             Ціни або доступна кількість змінилися. Підсумок уже оновлено.
           </p>
         ) : null}
-        <ul className="checkout-item-list">
+        <ul className="checkout-item-list" aria-label="Товари в замовленні" tabIndex={0}>
           {items.map((item) => (
             <li key={item.id}>
               <span>
@@ -381,10 +377,6 @@ export function CheckoutForm({
             <dd>Оплачується окремо перевізнику</dd>
           </div>
         </dl>
-        <div className="cart-summary-total">
-          <span>Разом за товари</span>
-          <strong>{priceFormatter.format(total)}</strong>
-        </div>
         <p>
           Фінальну вартість доставки визначає перевізник після оформлення.
         </p>
@@ -397,9 +389,13 @@ export function CheckoutForm({
           {state.message}
         </div>
 
+        <div className="cart-summary-total">
+          <span>Разом за товари</span>
+          <strong>{priceFormatter.format(total)}</strong>
+        </div>
         <button
           className="store-primary-action"
-          disabled={pending || !checkoutToken || (promotionsEnabled && (!quote || unsubmittedCode))}
+          disabled={pending || state.status === "success" || !checkoutToken || (promotionsEnabled && (!quote || unsubmittedCode))}
           type="submit"
         >
           {pending ? (

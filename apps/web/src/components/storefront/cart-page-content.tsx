@@ -89,9 +89,9 @@ export function CartPageContent({ discountPercent, discountLabel = "Персон
   const { subtotal, percent, discount, total } = cartTotals(items, discountPercent);
   const hasUnavailableItems = items.some((item) => !item.inStock);
   const removeUnavailableItems = () => {
-    items
-      .filter((item) => !item.inStock)
-      .forEach((item) => removeItem(item.id));
+    const unavailable = items.filter((item) => !item.inStock);
+    setRemoved(unavailable);
+    unavailable.forEach((item) => removeItem(item.id));
   };
 
   return (
@@ -113,7 +113,7 @@ export function CartPageContent({ discountPercent, discountLabel = "Персон
       <div className="cart-layout">
         <section aria-label="Товари у кошику">
           <div className="cart-list-toolbar">
-            <span>{items.length} товарних позицій</span>
+            <span aria-hidden="true">{items.length} товарних позицій</span>
             <button onClick={() => setConfirmClear(!confirmClear)} aria-expanded={confirmClear} aria-controls="cart-confirm-clear" type="button">
               <Trash2 aria-hidden size={16} />
               Очистити кошик
@@ -229,7 +229,7 @@ export function CartPageContent({ discountPercent, discountLabel = "Персон
               <dd>{priceFormatter.format(subtotal)}</dd>
             </div>
             {discount > 0 ? (
-              <div>
+              <div className="checkout-discount">
                 <dt>{discountLabel} ({percent}%)</dt>
                 <dd>−{priceFormatter.format(discount)}</dd>
               </div>

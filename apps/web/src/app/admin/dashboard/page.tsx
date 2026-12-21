@@ -22,6 +22,7 @@ import {
   type OrderStatus,
 } from "../../../lib/orders";
 
+import styles from "../operations.module.css";
 import { AdminNavigation } from "../admin-navigation";
 import { IntegrationRetryForm } from "../integration-retry-form";
 
@@ -112,6 +113,23 @@ async function workerIsHealthy() {
   }
 }
 
+async function workerConfiguration(accessToken: string | undefined) {
+  if (!accessToken) return null;
+  try {
+    const response = await fetch(`${getApiUrl()}/admin/health`, {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { status?: string; services?: { telegram?: boolean; telegramOrders?: boolean } };
+    return body.status === "ok" && body.services ? body.services : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function AdminDashboardPage({ searchParams }: {
   searchParams: Promise<{ period?: string }>;
 }) {
@@ -132,6 +150,8 @@ export default async function AdminDashboardPage({ searchParams }: {
   const since = orderSince(period);
   const ordersHref = `/admin/orders?${orderFilterParams({ period, query: "", status: null })}`;
 
+  const workerConfigurationResult = supabase.auth.getSession().then(({ data }) => workerConfiguration(data.session?.access_token));
+
   const [
     summaryResult,
     ordersResult,
@@ -142,6 +162,8 @@ export default async function AdminDashboardPage({ searchParams }: {
     selectedCounts,
     selectedRevenue,
     popularResult,
+    showcaseCategoriesResult,
+    workerServices,
   ] = await Promise.all([
     supabase.rpc("get_admin_dashboard_summary"),
     supabase
@@ -149,6 +171,7 @@ export default async function AdminDashboardPage({ searchParams }: {
       .select(
         "id,order_number,status,total,customer_first_name,customer_last_name,delivery_city,created_at",
       )
+      .in("status", ["pending", "processing"])
       .order("created_at", { ascending: false })
       .limit(6),
     supabase
@@ -165,8 +188,11 @@ export default async function AdminDashboardPage({ searchParams }: {
     workerIsHealthy(),
     since && period !== "30d" ? supabase.rpc("get_admin_order_status_counts", { p_since: since }) : null,
     since && period !== "30d" ? supabase.rpc("get_admin_order_summary", { p_since: since, p_status: "delivered" }) : null,
-    supabase.from("products").select("id,name").eq("is_active", true).eq("is_popular", true)
+    supabase.from("products").select("id,name", { count: "exact" }).eq("is_active", true).eq("is_popular", true)
       .order("sort_order").order("name").limit(5),
+    supabase.from("categories").select("id,name", { count: "exact" })
+      .eq("is_active", true).eq("show_in_showcase", true).order("sort_order").order("name").limit(5),
+    workerConfigurationResult,
   ]);
 
   if (
@@ -290,7 +316,7 @@ export default async function AdminDashboardPage({ searchParams }: {
               >{label}</Link>
             ))}
           </nav>
-          <div className="admin-dashboard-metrics">
+          <div className={`admin-dashboard-metrics ${styles.metricGrid}`}>
             {metrics.map((metric) => {
               const content = (
                 <>
@@ -318,7 +344,7 @@ export default async function AdminDashboardPage({ searchParams }: {
               <header className="admin-dashboard-section-heading">
                 <div>
                   <ShoppingBag aria-hidden size={20} strokeWidth={1.7} />
-                  <h2 id="recent-orders-title">Останні замовлення</h2>
+                  <h2 id="recent-orders-title">Потребують обробки ({recentOrders.length})</h2>
                 </div>
                 <Link href="/admin/orders">
                   Усі замовлення
@@ -372,7 +398,7 @@ export default async function AdminDashboardPage({ searchParams }: {
                 ) : (
                   <div className="admin-empty">
                     <ShoppingBag aria-hidden size={25} strokeWidth={1.5} />
-                    <p>Замовлень поки немає</p>
+                    <p>Немає замовлень, які потребують обробки</p>
                   </div>
                 )}
               </div>
@@ -385,7 +411,7 @@ export default async function AdminDashboardPage({ searchParams }: {
               <header className="admin-dashboard-section-heading">
                 <div>
                   <AlertTriangle aria-hidden size={20} strokeWidth={1.7} />
-                  <h2 id="inventory-attention-title">Контроль залишків</h2>
+                  <h2 id="inventory-attention-title">Контроль залишків ({attentionCount})</h2>
                 </div>
                 <Link href="/admin">
                   Каталог
@@ -443,19 +469,24 @@ export default async function AdminDashboardPage({ searchParams }: {
             </section>
           </div>
 
-          <section aria-labelledby="dashboard-showcase-title" className="admin-section">
-            <header className="admin-dashboard-section-heading">
-              <h2 id="dashboard-showcase-title">Популярні на вітрині</h2>
-              <Link href="/admin/appearance">Оформлення</Link>
-            </header>
-            {popularResult.error ? <p>Список популярних товарів недоступний.</p> :
-              popularResult.data.length > 0 ? (
-              <ul>
-                {popularResult.data.map((product) => (
-                  <li key={product.id}><Link href={`/admin/products/${product.id}`}>{product.name}</Link></li>
-                ))}
-              </ul>
-            ) : <p>Позначте товари як популярні в каталозі.</p>}
+          <section className="admin-section" aria-labelledby="dashboard-home-management">
+            <h2 id="dashboard-home-management">Головна сторінка</h2>
+            <nav className={styles.dashboardLinks} aria-label="Керування головною сторінкою">
+              <Link href="/admin/appearance">Налаштувати оформлення</Link>
+              <Link href="/">Переглянути вітрину</Link>
+            </nav>
+            <details className={styles.dashboardDisclosure}>
+              <summary>Категорії на вітрині {showcaseCategoriesResult.count !== null ? `(${showcaseCategoriesResult.count})` : ""}</summary>
+              {showcaseCategoriesResult.error ? <p>Список категорій недоступний.</p> : showcaseCategoriesResult.data.length ? (
+                <ul>{showcaseCategoriesResult.data.map(({ id, name }) => <li key={id}><Link href={`/admin/categories/${id}`}>{name}</Link></li>)}</ul>
+              ) : <p>Немає категорій, позначених для вітрини.</p>}
+            </details>
+            <details className={styles.dashboardDisclosure}>
+              <summary>Популярні товари {popularResult.count !== null ? `(${popularResult.count})` : ""}</summary>
+              {popularResult.error ? <p>Список популярних товарів недоступний.</p> : popularResult.data.length ? (
+                <ul>{popularResult.data.map(({ id, name }) => <li key={id}><Link href={`/admin/products/${id}`}>{name}</Link></li>)}</ul>
+              ) : <p>Позначте товари як популярні в каталозі.</p>}
+            </details>
           </section>
 
           <section
@@ -487,7 +518,17 @@ export default async function AdminDashboardPage({ searchParams }: {
               </span>
             </header>
 
-            <dl className="admin-integration-metrics">
+            <dl className="admin-integration-metrics" aria-label="Стан сервісів">
+              {([["Telegram-вхід", workerServices?.telegram], ["Сповіщення про замовлення", workerServices?.telegramOrders]] as const).map(([name, enabled]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>
+                    {enabled === true ? "Налаштовано" : enabled === false ? "Вимкнено" : "Недоступно"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <dl className="admin-integration-metrics" aria-label="Черга сповіщень">
               <div>
                 <dt>Очікують</dt>
                 <dd>{integrationAvailable ? integrationSummary.pending_count : "—"}</dd>

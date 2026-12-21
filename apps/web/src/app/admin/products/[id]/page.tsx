@@ -8,6 +8,8 @@ import { getAdminContext } from "../../../../lib/auth/admin";
 import { getApiUrl } from "../../../../lib/env";
 
 import { DuplicateProductForm } from "../../admin-product-operations";
+import { editorCatalogHref } from "../../catalog-navigation";
+import styles from "../../catalog-editor.module.css";
 import { AdminNavigation } from "../../admin-navigation";
 import type { ProductImageSlot } from "../../media-actions";
 import { ProductEditForm } from "../../product-edit-form";
@@ -53,6 +55,7 @@ type MediaRow = {
 
 type ProductPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 function publicMediaUrl(apiUrl: string, key: string) {
@@ -61,7 +64,7 @@ function publicMediaUrl(apiUrl: string, key: string) {
   return `${apiUrl}/media/${encodedKey}`;
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { isAdmin, supabase, userId } = await getAdminContext();
 
   if (!userId) {
@@ -73,6 +76,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const { id } = await params;
+  const catalogHref = editorCatalogHref("products", id, await searchParams);
   const [productResult, categoriesResult, mediaResult] = await Promise.all([
     supabase
       .from("products")
@@ -118,7 +122,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <span>Адмін-панель</span>
           <strong>Каталог</strong>
         </div>
-        <Link className="icon-button" href="/admin" title="До каталогу">
+        <Link className="icon-button" href={catalogHref} title="До каталогу">
           <ArrowLeft aria-hidden size={20} strokeWidth={1.8} />
           <span className="sr-only">До каталогу</span>
         </Link>
@@ -127,7 +131,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
 
-        <div className="admin-content">
+        <div className={`admin-content ${styles.editor}`}>
           <header className="admin-page-heading">
             <div>
               <p>Товар</p>
@@ -140,24 +144,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
             Дані на етикетці
           </Link>
 
-          <section className="admin-section" aria-labelledby="product-media">
-            <div className="admin-section-title">
-              <ImageIcon aria-hidden size={21} strokeWidth={1.8} />
-              <h2 id="product-media">Фотографії товару</h2>
-            </div>
-            <ProductImageManager
-              apiUrl={apiUrl}
-              images={media.map((image) => ({
-                altText: image.alt_text,
-                objectKey: image.object_key,
-                slot: image.sort_order as ProductImageSlot,
-                url: publicMediaUrl(apiUrl, image.object_key),
-              }))}
-              productId={product.id}
-              productName={product.name}
-              reorderEnabled={process.env.DREAMSHOP_MEDIA_REORDER_ENABLED === "1" || process.env.NEXT_PUBLIC_E2E_MOCK === "1"}
-            />
-          </section>
+          <nav className={styles.sectionLinks} aria-label="Розділи редагування">
+            <a href="#product-edit">Налаштування</a>
+            <a href="#product-media">Зображення</a>
+          </nav>
 
           <section className="admin-section" aria-labelledby="product-edit">
             <div className="admin-section-title">
@@ -191,6 +181,26 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 }}
               />
             </div>
+          </section>
+
+          <section className="admin-section" aria-labelledby="product-media">
+            <div className="admin-section-title">
+              <ImageIcon aria-hidden size={21} strokeWidth={1.8} />
+              <h2 id="product-media">Фотографії товару</h2>
+            </div>
+            <p className={styles.mediaNote}>JPEG, PNG, WebP або AVIF · до 10 МБ на файл</p>
+            <ProductImageManager
+              apiUrl={apiUrl}
+              images={media.map((image) => ({
+                altText: image.alt_text,
+                objectKey: image.object_key,
+                slot: image.sort_order as ProductImageSlot,
+                url: publicMediaUrl(apiUrl, image.object_key),
+              }))}
+              productId={product.id}
+              productName={product.name}
+              reorderEnabled={process.env.DREAMSHOP_MEDIA_REORDER_ENABLED === "1" || process.env.NEXT_PUBLIC_E2E_MOCK === "1"}
+            />
           </section>
         </div>
       </div>

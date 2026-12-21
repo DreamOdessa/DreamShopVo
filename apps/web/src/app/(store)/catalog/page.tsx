@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 
 import { CatalogPagination } from "../../../components/storefront/catalog-pagination";
 import { CatalogToolbar } from "../../../components/storefront/catalog-toolbar";
-import { CategoryCard } from "../../../components/storefront/category-card";
 import { CategoryNav } from "../../../components/storefront/category-nav";
 import { ProductCard } from "../../../components/storefront/product-card";
 import {
@@ -85,23 +84,6 @@ export default async function CatalogPage({
         search={filters.search}
         sort={filters.sort}
       />
-
-      {categories.length ? (
-        <section className="catalog-section" aria-labelledby="category-list-title">
-          <div className="catalog-section-heading">
-            <h2 id="category-list-title">Категорії</h2>
-          </div>
-          <div className="category-card-grid">
-            {categories.map((category, index) => (
-              <CategoryCard
-                category={category}
-                eager={index === 0}
-                key={category.id}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       <section className="catalog-section" aria-labelledby="product-list-title">
         <div className="catalog-section-heading">

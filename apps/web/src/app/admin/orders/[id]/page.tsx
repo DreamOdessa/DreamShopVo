@@ -12,6 +12,8 @@ import {
   type OrderStatus,
 } from "../../../../lib/orders";
 
+import styles from "../../operations.module.css";
+import { CopyOrderValue } from "../copy-value";
 import { AdminNavigation } from "../../admin-navigation";
 import { OrderStatusForm } from "../order-status-form";
 import { OrderTrackingForm } from "../order-tracking-form";
@@ -26,6 +28,7 @@ export const metadata: Metadata = {
 
 type AdminOrderPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ back?: string }>;
 };
 
 type HistoryItem = {
@@ -62,6 +65,7 @@ const paymentLabels: Record<string, string> = {
 
 export default async function AdminOrderPage({
   params,
+  searchParams,
 }: AdminOrderPageProps) {
   const { isAdmin, supabase, userId } = await getAdminContext();
 
@@ -73,7 +77,11 @@ export default async function AdminOrderPage({
     redirect("/account");
   }
 
-  const { id } = await params;
+  const [{ id }, { back }] = await Promise.all([params, searchParams]);
+  const backLink = typeof back === "string" &&
+    /^\/admin\/(?:orders|customers\/[0-9a-f-]{36})(?:\?[^#\\\r\n]*)?$/i.test(back) &&
+    back.length <= 1000 ? back : "/admin/orders";
+  const backLabel = backLink.startsWith("/admin/customers/") ? "До картки клієнта" : "До замовлень";
   const [orderResult, historyResult] = await Promise.all([
     supabase
       .from("orders")
@@ -86,7 +94,8 @@ export default async function AdminOrderPage({
       .from("order_status_history")
       .select("id,status,created_at")
       .eq("order_id", id)
-      .order("created_at"),
+      .order("created_at")
+      .order("id"),
   ]);
 
   if (orderResult.error || !orderResult.data) {
@@ -117,9 +126,9 @@ export default async function AdminOrderPage({
           <span>Адмін-панель</span>
           <strong>Замовлення №{order.order_number}</strong>
         </div>
-        <Link className="icon-button" href="/admin/orders" title="До замовлень">
+        <Link className="icon-button" href={backLink} title={backLabel}>
           <ArrowLeft aria-hidden size={20} strokeWidth={1.8} />
-          <span className="sr-only">До замовлень</span>
+          <span className="sr-only">{backLabel}</span>
         </Link>
       </header>
 
@@ -127,16 +136,16 @@ export default async function AdminOrderPage({
         <AdminNavigation active="orders" />
 
         <div className="admin-content">
-          <header className="admin-page-heading">
+          <header className={`admin-page-heading ${styles.detailHeading}`}>
             <div>
               <p>{dateFormatter.format(new Date(order.created_at))}</p>
-              <h1>Замовлення №{order.order_number}</h1>
+              <div className={styles.detailTitle}>
+                <h1>Замовлення №{order.order_number}</h1>
+                <span className={`admin-order-status admin-order-status-${order.status}`}>
+                  {orderStatusLabels[order.status]}
+                </span>
+              </div>
             </div>
-            <span
-              className={`admin-order-status admin-order-status-${order.status}`}
-            >
-              {orderStatusLabels[order.status]}
-            </span>
           </header>
 
           <div className="admin-order-detail-grid">
@@ -167,12 +176,12 @@ export default async function AdminOrderPage({
                       </span>
                       <span>
                         <strong>{item.product_name}</strong>
-                        <small>
+                        <small className={styles.itemNumbers}>
                           {item.quantity} ×{" "}
                           {priceFormatter.format(item.unit_price)}
                         </small>
                       </span>
-                      <b>
+                      <b className={styles.itemNumbers}>
                         {priceFormatter.format(
                           item.unit_price * item.quantity,
                         )}
@@ -225,10 +234,9 @@ export default async function AdminOrderPage({
                   </div>
                   <div>
                     <dt>Телефон</dt>
-                    <dd>
-                      <a href={`tel:${order.customer_phone}`}>
-                        {order.customer_phone}
-                      </a>
+                    <dd className={styles.copyRow}>
+                      <a href={`tel:${order.customer_phone}`}>{order.customer_phone}</a>
+                      <CopyOrderValue label="телефон" value={order.customer_phone} />
                     </dd>
                   </div>
                   <div>
@@ -240,8 +248,9 @@ export default async function AdminOrderPage({
                   </div>
                   <div>
                     <dt>Місто та адреса</dt>
-                    <dd>
-                      {order.delivery_city}, {order.delivery_details}
+                    <dd className={styles.copyRow}>
+                      <span>{order.delivery_city}, {order.delivery_details}</span>
+                      <CopyOrderValue label="адресу доставки" value={`${order.delivery_city}, ${order.delivery_details}`} />
                     </dd>
                   </div>
                   <div>
@@ -254,8 +263,9 @@ export default async function AdminOrderPage({
                   {order.tracking_number ? (
                     <div>
                       <dt>ТТН Нової пошти</dt>
-                      <dd className="order-tracking-number">
-                        {order.tracking_number}
+                      <dd className={`order-tracking-number ${styles.copyRow}`}>
+                        <span>{order.tracking_number}</span>
+                        <CopyOrderValue label="ТТН" value={order.tracking_number} />
                       </dd>
                     </div>
                   ) : null}
@@ -299,16 +309,16 @@ export default async function AdminOrderPage({
                   <Clock3 aria-hidden size={18} strokeWidth={1.8} />
                   Історія
                 </h2>
-                <ol className="admin-order-history">
+                {history.length ? <ol className={styles.orderHistory}>
                   {history.map((item) => (
                     <li key={item.id}>
                       <strong>{orderStatusLabels[item.status]}</strong>
-                      <span>
+                      <time dateTime={item.created_at}>
                         {dateFormatter.format(new Date(item.created_at))}
-                      </span>
+                      </time>
                     </li>
                   ))}
-                </ol>
+                </ol> : <p>Змін статусу ще немає.</p>}
               </section>
             </aside>
           </div>

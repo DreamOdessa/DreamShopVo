@@ -2,7 +2,7 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 
 import { CatalogSearchInput } from "./catalog-search-input";
-import type { CatalogSort } from "../../lib/catalog-filters";
+import { catalogPath, type CatalogFilters, type CatalogSort } from "../../lib/catalog-filters";
 
 type CatalogToolbarProps = {
   action: string;
@@ -21,16 +21,21 @@ export function CatalogToolbar({
   search,
   sort,
 }: CatalogToolbarProps) {
-  const filtered =
-    Boolean(search) ||
-    sort !== "featured" ||
-    availableOnly ||
-    minPrice !== null ||
-    maxPrice !== null;
+  const filters: CatalogFilters = { page: 1, availableOnly, maxPrice, minPrice, search, sort };
+  const priceLabels = new Intl.NumberFormat("uk-UA", { style: "currency", currency: "UAH" });
+  const sortLabels: Record<Exclude<CatalogSort, "featured">, string> = {
+    newest: "Спочатку нові", "price-asc": "Від дешевих", "price-desc": "Від дорогих",
+  };
+  const conditions: { key: keyof CatalogFilters; label: string; reset: Partial<CatalogFilters> }[] = [];
+  if (search) conditions.push({ key: "search", label: `Пошук: ${search}`, reset: { search: "" } });
+  if (availableOnly) conditions.push({ key: "availableOnly", label: "Тільки в наявності", reset: { availableOnly: false } });
+  if (minPrice !== null) conditions.push({ key: "minPrice", label: `Від ${priceLabels.format(minPrice)}`, reset: { minPrice: null } });
+  if (maxPrice !== null) conditions.push({ key: "maxPrice", label: `До ${priceLabels.format(maxPrice)}`, reset: { maxPrice: null } });
+  if (sort !== "featured") conditions.push({ key: "sort", label: sortLabels[sort], reset: { sort: "featured" } });
   const filterCount = Number(availableOnly) + Number(minPrice !== null) + Number(maxPrice !== null);
 
   return (
-    <form action={action} className="catalog-toolbar" method="get">
+    <form action={action} className="catalog-toolbar" method="get" key={catalogPath(action, filters)}>
       <div className="catalog-search-field">
         <Search aria-hidden size={18} strokeWidth={1.8} />
         <CatalogSearchInput inline key={search} label="Пошук товарів" initialValue={search} placeholder="Пошук за назвою" />
@@ -46,7 +51,7 @@ export function CatalogToolbar({
         </select>
       </label>
 
-      <details className="catalog-filter-disclosure" open={filterCount > 0}>
+      <details className="catalog-filter-disclosure">
         <summary>
           Фільтри
           {filterCount ? <span>{filterCount}</span> : null}
@@ -94,11 +99,23 @@ export function CatalogToolbar({
         Знайти
       </button>
 
-      {filtered ? (
+      {conditions.length ? (
         <Link className="catalog-reset-button" href={action}>
           <X aria-hidden size={17} strokeWidth={1.8} />
           Скинути
         </Link>
+      ) : null}
+
+      {conditions.length ? (
+        <ul className="catalog-applied-filters" aria-label="Застосовані фільтри">
+          {conditions.map(({ key, label, reset }) => (
+            <li key={key}>
+              <Link aria-label={`Прибрати фільтр: ${label}`} href={catalogPath(action, { ...filters, ...reset })}>
+                <span>{label}</span><X aria-hidden size={15} strokeWidth={1.8} />
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </form>
   );

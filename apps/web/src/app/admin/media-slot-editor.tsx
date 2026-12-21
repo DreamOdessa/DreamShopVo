@@ -7,6 +7,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { createClient } from "../../lib/supabase/client";
 
+import styles from "./catalog-editor.module.css";
 import type { MediaActionResult } from "./media-actions";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -35,6 +36,7 @@ type MediaSlotEditorProps = {
   onRegister: (image: UploadedImageInput) => Promise<MediaActionResult>;
   onRemove: () => Promise<MediaActionResult>;
   scope: "categories" | "products";
+  compact?: boolean;
 };
 
 type MessageState = {
@@ -74,6 +76,34 @@ async function deleteStoredMedia(
   return response.ok || response.status === 404;
 }
 
+function uploadMediaFile(apiUrl: string, file: File, token: string, scope: string, onProgress: (value: number) => void) {
+  return new Promise<string>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const fallback = "Не вдалося завантажити зображення.";
+    request.open("POST", `${apiUrl}/admin/media`);
+    request.timeout = 90_000;
+    request.responseType = "json";
+    request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.setRequestHeader("Content-Type", file.type);
+    request.setRequestHeader("X-Media-Scope", scope);
+    request.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(99, Math.round(event.loaded / event.total * 100)));
+      }
+    });
+    request.onload = () => {
+      const body = request.response as { key?: string; message?: string } | null;
+      if (request.status >= 200 && request.status < 300 && body?.key) {
+        resolve(body.key);
+      } else {
+        reject(new Error(body?.message ?? fallback));
+      }
+    };
+    request.onerror = request.ontimeout = request.onabort = () => reject(new Error(fallback));
+    request.send(file);
+  });
+}
+
 export function MediaSlotEditor({
   apiUrl,
   currentImage,
@@ -82,10 +112,12 @@ export function MediaSlotEditor({
   onRegister,
   onRemove,
   scope,
+  compact = false,
 }: MediaSlotEditorProps) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<MessageState>({
     message: "",
@@ -119,6 +151,7 @@ export function MediaSlotEditor({
       return;
     }
 
+    setUploadProgress(0);
     startTransition(async () => {
       let token: string | null = null;
       let uploadedKey: string | null = null;
@@ -126,27 +159,7 @@ export function MediaSlotEditor({
 
       try {
         token = await accessToken();
-        const uploadResponse = await fetch(`${apiUrl}/admin/media`, {
-          body: file,
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": file.type,
-            "X-Media-Scope": scope,
-          },
-          method: "POST",
-        });
-        const uploadBody = (await uploadResponse.json().catch(() => null)) as {
-          key?: string;
-          message?: string;
-        } | null;
-
-        if (!uploadResponse.ok || !uploadBody?.key) {
-          throw new Error(
-            uploadBody?.message ?? "Не вдалося завантажити зображення.",
-          );
-        }
-
-        uploadedKey = uploadBody.key;
+        uploadedKey = await uploadMediaFile(apiUrl, file, token, scope, setUploadProgress);
 
         const result = await onRegister({
           altText: altText || entityName,
@@ -189,6 +202,8 @@ export function MediaSlotEditor({
               : "Не вдалося завантажити зображення.",
           status: "error",
         });
+      } finally {
+        setUploadProgress(null);
       }
     });
   }
@@ -233,7 +248,7 @@ export function MediaSlotEditor({
   }
 
   return (
-    <article className="admin-media-slot">
+    <article className={`admin-media-slot ${styles.mediaSlot}${compact ? ` ${styles.mediaSlotCompact}` : ""}`}>
       <h3>{label}</h3>
 
       <div className="admin-media-preview">
@@ -252,7 +267,12 @@ export function MediaSlotEditor({
         )}
       </div>
 
-      <form action={uploadImage} className="admin-form">
+      <details className={styles.mediaControls}>
+        <summary>{currentImage ? "Замінити або видалити" : "Додати зображення"}</summary>
+        <form className="admin-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (!pending) uploadImage(new FormData(event.currentTarget));
+        }}>
         <div className="auth-field">
           <span>Файл</span>
           <label className="admin-file-picker">
@@ -267,11 +287,10 @@ export function MediaSlotEditor({
               type="file"
             />
           </label>
-          <small className="admin-file-note">JPEG, PNG, WebP або AVIF до 10 МБ</small>
         </div>
 
         <label className="auth-field">
-          <span>Опис фото</span>
+          <span>Опис фото (alt)</span>
           <span className="auth-input-wrap">
             <input
               defaultValue={currentImage?.altText || entityName}
@@ -305,13 +324,19 @@ export function MediaSlotEditor({
               type="button"
             >
               <Trash2 aria-hidden size={18} strokeWidth={1.8} />
-              <span className="sr-only">
-                Видалити {label.toLowerCase()}
-              </span>
+              <span>Видалити</span>
             </button>
           ) : null}
         </div>
 
+        <div className={styles.progressSlot}>
+          <progress
+            aria-label={`Завантаження: ${label}`}
+            max={100}
+            value={uploadProgress ?? 0}
+            style={{ visibility: uploadProgress === null ? "hidden" : "visible" }}
+          />
+        </div>
         <div
           aria-live="polite"
           className={`auth-message auth-message-${state.status}`}
@@ -319,7 +344,8 @@ export function MediaSlotEditor({
         >
           {state.message}
         </div>
-      </form>
+        </form>
+      </details>
     </article>
   );
 }

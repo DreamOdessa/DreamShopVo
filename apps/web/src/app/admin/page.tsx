@@ -6,6 +6,7 @@ import {
   FolderTree,
   PackageOpen,
   Pencil,
+  Plus,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -18,6 +19,8 @@ import { publicMediaUrl } from "../../lib/media-url";
 import { AdminProductBulkForm, QuickPriceForm } from "./admin-product-operations";
 import { AdminNavigation } from "./admin-navigation";
 import { CatalogFilters } from "./catalog-filters";
+import { catalogEditorHref } from "./catalog-navigation";
+import styles from "./catalog-workspace.module.css";
 import { CategoryForm } from "./category-form";
 import { ProductForm } from "./product-form";
 import { ProductDeleteButton } from "./product-delete-button";
@@ -280,6 +283,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     );
   }
 
+  const returnCatalog = catalogHref({
+    category: activeCategory, query: searchQuery, sort: activeSort, stock: activeFilter, page: currentPage,
+  });
+
   return (
     <main className="admin-page">
       <header className="admin-header">
@@ -303,11 +310,6 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
-        <p><Link href="/admin/appearance">Оформлення магазину</Link></p>
-        <p><Link href="/admin/recipes">Рецепти та ідеї подачі</Link></p>
-        <p><Link href="/admin/business-applications">Заявки від закладів</Link></p>
-        {storePromotionsEnabled() ? <p><Link href="/admin/promotions">Промокоди</Link></p> : null}
-        {process.env.DREAMSHOP_COMMUNITY_ENABLED === "1" ? <p><Link href="/admin/reviews">Модерація відгуків</Link></p> : null}
 
         <div className="admin-content">
           <header className="admin-page-heading">
@@ -327,61 +329,21 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             </dl>
           </header>
 
-          <section className="admin-section" aria-labelledby="categories-title">
-            <div className="admin-section-title">
-              <FolderTree aria-hidden size={21} strokeWidth={1.8} />
-              <h2 id="categories-title">Категорії</h2>
-            </div>
-            <div className="admin-workspace">
+          <div className={styles.catalogTools}>
+            <details className={styles.creation}>
+              <summary><Plus aria-hidden size={17} /> Додати товар</summary>
               <div className="admin-tool">
-                <h3>Нова категорія</h3>
-                <CategoryForm />
+                <ProductForm categories={categories.map(({ id, name }) => ({ id, name }))} />
               </div>
-              <div className="admin-list admin-catalog-list" aria-label="Список категорій">
-                {categories.length ? (
-                  categories.map((category) => (
-                    <div className="admin-list-row" key={category.id}>
-                      <div>
-                        <strong>{category.name}</strong>
-                        <span>/{category.slug}</span>
-                      </div>
-                      <div className="admin-list-actions">
-                        <span
-                          className={
-                            category.is_active
-                              ? "admin-state admin-state-active"
-                              : "admin-state"
-                          }
-                        >
-                          {category.is_active ? "Активна" : "Прихована"}
-                        </span>
-                        <Link
-                          className="admin-row-button"
-                          href={`/admin/categories/${category.id}`}
-                          title={`Редагувати ${category.name}`}
-                        >
-                          <Pencil aria-hidden size={16} strokeWidth={1.8} />
-                          <span className="sr-only">
-                            Редагувати {category.name}
-                          </span>
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="admin-empty">
-                    <FolderTree aria-hidden size={24} strokeWidth={1.6} />
-                    <p>Категорій поки немає</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
+            </details>
+            <Link className={styles.categoryJump} href="#categories-title">До категорій</Link>
+          </div>
 
           <section className="admin-section" aria-labelledby="products-title">
             <div className="admin-section-title">
               <PackageOpen aria-hidden size={21} strokeWidth={1.8} />
               <h2 id="products-title">Товари</h2>
+              <span className={styles.total}>{filteredProductCount}</span>
             </div>
             <div className="admin-catalog-controls">
               <CatalogFilters
@@ -418,17 +380,11 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 ))}
               </nav>
             </div>
-            <div className="admin-workspace admin-product-workspace">
-              <div className="admin-tool">
-                <h3>Новий товар</h3>
-                <ProductForm
-                  categories={categories.map(({ id, name }) => ({ id, name }))}
-                />
-              </div>
+            <div className={styles.list}>
               <div className="admin-list admin-catalog-list" aria-label="Список товарів">
                 {products.length ? <AdminProductBulkForm>
                   {products.map((product) => (
-                    <div className="admin-list-row admin-product-list-row" key={product.id}>
+                    <div className={`admin-list-row admin-product-list-row ${styles.entry}`} id={`product-${product.id}`} key={product.id}>
                       <div className="admin-product-summary">
                         <label className="admin-product-select">
                           <input type="checkbox" form="admin-bulk-products" name="selectedProduct"
@@ -457,24 +413,16 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                           </span>
                         </div>
                       </div>
-                      <div className="admin-list-actions">
-                        <span
-                          className={
-                            product.is_active &&
-                            product.in_stock &&
-                            product.stock_quantity !== 0
-                              ? "admin-state admin-state-active"
-                              : "admin-state"
-                          }
-                        >
-                          {product.is_active &&
-                          product.in_stock &&
-                          product.stock_quantity !== 0
-                            ? "У продажу"
-                            : !product.is_active
-                              ? "Прихований"
-                              : "Немає в наявності"}
+                      <div className={styles.productStates}>
+                        <span className={product.is_active ? "admin-state admin-state-active" : "admin-state"}>
+                          {product.is_active ? "Активний" : "Прихований"}
                         </span>
+                        <span className={product.in_stock && product.stock_quantity !== 0
+                          ? "admin-state admin-state-active" : "admin-state"}>
+                          {product.in_stock && product.stock_quantity !== 0 ? "У наявності" : "Немає в наявності"}
+                        </span>
+                      </div>
+                      <div className="admin-list-actions">
                         <QuickPriceForm expectedPrice={product.price} productId={product.id} productName={product.name} />
                         <QuickStockForm
                           expectedStock={product.stock_quantity}
@@ -494,7 +442,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                         </Link>
                         <Link
                           className="admin-row-button"
-                          href={`/admin/products/${product.id}`}
+                          href={catalogEditorHref("products", product.id, returnCatalog)}
                           title={`Редагувати ${product.name}`}
                         >
                           <Pencil aria-hidden size={16} strokeWidth={1.8} />
@@ -580,6 +528,66 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               </div>
             </div>
           </section>
+
+          <section className="admin-section" aria-labelledby="categories-title">
+            <div className="admin-section-title">
+              <FolderTree aria-hidden size={21} strokeWidth={1.8} />
+              <h2 id="categories-title">Категорії</h2>
+            </div>
+            <div className={styles.list}>
+              <details className={styles.creation}>
+                <summary><Plus aria-hidden size={17} /> Додати категорію</summary>
+                <div className="admin-tool"><CategoryForm /></div>
+              </details>
+              <div className="admin-list admin-catalog-list" aria-label="Список категорій">
+                {categories.length ? (
+                  categories.map((category) => (
+                    <div className={`admin-list-row ${styles.entry}`} id={`category-${category.id}`} key={category.id}>
+                      <div>
+                        <strong>{category.name}</strong>
+                        <span>/{category.slug}</span>
+                      </div>
+                      <div className="admin-list-actions">
+                        <span
+                          className={
+                            category.is_active
+                              ? "admin-state admin-state-active"
+                              : "admin-state"
+                          }
+                        >
+                          {category.is_active ? "Активна" : "Прихована"}
+                        </span>
+                        <Link
+                          className="admin-row-button"
+                          href={catalogEditorHref("categories", category.id, returnCatalog)}
+                          title={`Редагувати ${category.name}`}
+                        >
+                          <Pencil aria-hidden size={16} strokeWidth={1.8} />
+                          <span className="sr-only">
+                            Редагувати {category.name}
+                          </span>
+                        </Link>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="admin-empty">
+                    <FolderTree aria-hidden size={24} strokeWidth={1.6} />
+                    <p>Категорій поки немає</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <nav className={styles.shortcuts} aria-label="Інші інструменти магазину">
+        <Link href="/admin/appearance">Оформлення магазину</Link>
+        <Link href="/admin/recipes">Рецепти та ідеї подачі</Link>
+        <Link href="/admin/business-applications">Заявки від закладів</Link>
+        {storePromotionsEnabled() ? <Link href="/admin/promotions">Промокоди</Link> : null}
+        {process.env.DREAMSHOP_COMMUNITY_ENABLED === "1" ? <Link href="/admin/reviews">Модерація відгуків</Link> : null}
+
+          </nav>
         </div>
       </div>
     </main>

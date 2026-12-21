@@ -39,6 +39,14 @@
   will-change: auto;
 }
 
+.accentLane {
+  position: absolute;
+  inset: 0;
+  /* Keep decorative motion out of the heading and navigation bands. */
+  clip-path: inset(36% 0 17%);
+  pointer-events: none;
+}
+.accentLane *, .sceneWash { pointer-events: none; }
 .accent, .motif { color: var(--scene-ink); }
 .showcase .scene .accent {
   --accent-x: calc(var(--orange-decoration-x) * var(--scene-spread-x));
@@ -74,8 +82,7 @@
   animation: showcaseMediaOut 120ms 100ms ease-in both;
 }
 .scene[data-motion-phase="entering"] .media { animation: showcaseMediaIn 160ms 100ms ease-out both; }
-.scene[data-motion-phase="entering"] h2 { animation: showcaseTitleIn 140ms 160ms ease-out both; }
-.scene[data-motion-phase="leaving"] h2,
+.scene[data-motion-phase="leaving"] h2 { visibility: hidden; }
 .scene[data-motion-phase="leaving"] .sceneWash { animation: showcaseFadeOut 120ms ease-out both; }
 .scene[data-motion-phase="entering"] .sceneWash { animation: showcaseFadeIn 260ms 100ms ease-out both; }
 .scene[data-motion-phase="leaving"] .accent { animation: showcaseAccentOut 120ms ease-in both; }
@@ -89,17 +96,13 @@
   from { opacity: 0; transform: translateX(var(--showcase-drift)) rotate(var(--showcase-in-rotation)) scale(.96); }
   to { opacity: 1; transform: none; }
 }
-@keyframes showcaseTitleIn {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + .65rem)); }
-  to { opacity: 1; transform: translate(-50%, -50%); }
-}
 @keyframes showcaseFadeOut { from { opacity: 1; } to { opacity: 0; } }
 @keyframes showcaseFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes showcaseAccentOut {
   from { opacity: .59; }
   to {
     opacity: 0;
-    transform: translate(-50%, -50%) translate(var(--orange-decoration-exit-x), var(--orange-decoration-exit-y))
+    transform: translate(-50%, -50%) translate(calc(var(--accent-x) * 1.12), calc(var(--accent-y) * 1.08))
       rotate(var(--orange-decoration-rotation)) scale(var(--orange-decoration-scale));
   }
 }
@@ -112,11 +115,15 @@
   to { opacity: .59; }
 }
 
+.showcase .scene h2 { z-index: 5; }
+
 @media (max-width: 760px) {
-  .accent:nth-of-type(2),
-  .accent:nth-of-type(4),
-  .accent:nth-of-type(5),
-  .accent:nth-of-type(7) { display: none; }
+  .accentLane { clip-path: inset(40% 0 24%); }
+  .accent[data-mobile-hidden] { display: none; }
+  .showcase .scene .accent {
+    --accent-x: calc(var(--orange-decoration-mobile-x, var(--orange-decoration-x)) * var(--scene-spread-x));
+    --accent-y: calc(var(--orange-decoration-mobile-y, var(--orange-decoration-y)) * var(--scene-spread-y));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .showcase .scene[data-motion-phase="leaving"] { display: none; }

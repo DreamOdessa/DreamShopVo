@@ -5,6 +5,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
+import styles from "./operations.module.css";
 
 type AdminNavigationProps = {
   active: "catalog" | "customers" | "dashboard" | "orders";
@@ -12,7 +13,7 @@ type AdminNavigationProps = {
 
 export function AdminNavigation({ active }: AdminNavigationProps) {
   return (
-    <nav aria-label="Адміністративна навігація" className="admin-nav">
+    <nav aria-label="Адміністративна навігація" className={`admin-nav ${styles.navigation}`}>
       <Link
         aria-current={active === "dashboard" ? "page" : undefined}
         href="/admin/dashboard"

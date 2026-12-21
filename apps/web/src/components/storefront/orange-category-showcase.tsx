@@ -42,23 +42,26 @@ function ShowcaseScene({ category, phase }: {
     >
       <span className={styles.sceneWash} aria-hidden="true" />
       <h2 data-scene-title>{category.name}</h2>
-      {ORANGE_SHOWCASE_POSITIONS.slice(0, 8).map((pose, index) => (
-        <div
-          aria-hidden="true"
-          className={`orange-category-showcase-decoration ${styles.accent} is-${pose.depth}`}
-          key={index}
-          style={{
-            "--orange-decoration-rotation": `${pose.rotation}deg`,
-            "--orange-decoration-scale": pose.scale,
-            "--orange-decoration-x": pose.x,
-            "--orange-decoration-y": pose.y,
-            "--orange-decoration-exit-x": pose.exitX,
-            "--orange-decoration-exit-y": pose.exitY,
-          } as CSSProperties}
-        >
-          <CategoryShowcaseArt composition={composition} accent />
-        </div>
-      ))}
+      <div aria-hidden="true" className={styles.accentLane}>
+        {ORANGE_SHOWCASE_POSITIONS.map((pose, index) => (
+          <div
+            aria-hidden="true"
+            className={`orange-category-showcase-decoration ${styles.accent} is-${pose.depth}`}
+            data-mobile-hidden={pose.mobile ? undefined : true}
+            key={index}
+            style={{
+              "--orange-decoration-rotation": `${pose.rotation}deg`,
+              "--orange-decoration-scale": pose.scale,
+              "--orange-decoration-x": pose.x,
+              "--orange-decoration-y": pose.y,
+              "--orange-decoration-mobile-x": pose.mobile?.x,
+              "--orange-decoration-mobile-y": pose.mobile?.y,
+            } as CSSProperties}
+          >
+            <CategoryShowcaseArt composition={composition} accent />
+          </div>
+        ))}
+      </div>
       <div className={`orange-category-showcase-central-object is-category-product ${styles.artPosition}`} aria-hidden="true">
         <span className={`orange-category-showcase-central-media ${phase !== "leaving" ? "is-active" : ""} ${styles.media}`}>
           <span className={styles.motif}>

@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Download,
   Search,
   ShoppingBag,
@@ -30,6 +29,8 @@ import {
 } from "../../../lib/orders";
 
 import { AdminNavigation } from "../admin-navigation";
+import styles from "../operations.module.css";
+import { AdminOrderCard } from "./order-card";
 
 export const metadata: Metadata = {
   title: "Замовлення - DreamShop Admin",
@@ -57,12 +58,6 @@ const priceFormatter = new Intl.NumberFormat("uk-UA", {
   currency: "UAH",
   maximumFractionDigits: 2,
   style: "currency",
-});
-
-const dateFormatter = new Intl.DateTimeFormat("uk-UA", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Europe/Kyiv",
 });
 
 const PAGE_SIZE = 25;
@@ -134,7 +129,7 @@ export default async function AdminOrdersPage({
   let ordersQuery = supabase
     .from("orders")
     .select(
-      "id,order_number,status,total,customer_first_name,customer_last_name,customer_phone,delivery_city,created_at,items:order_items(count)",
+      "id,order_number,status,total,customer_first_name,customer_last_name,customer_phone,delivery_city,delivery_method,created_at,items:order_items(count)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -272,7 +267,7 @@ export default async function AdminOrdersPage({
         <AdminNavigation active="orders" />
 
         <div className="admin-content">
-          <header className="admin-page-heading">
+          <header className={`admin-page-heading ${styles.orderListHeading}`}>
             <div>
               <p>Керування магазином</p>
               <h1>Замовлення</h1>
@@ -291,6 +286,7 @@ export default async function AdminOrdersPage({
             </dl>
           </header>
 
+          <section className={styles.orderSearchWrapper} aria-label="Пошук і параметри">
           <form
             action="/admin/orders"
             aria-label="Пошук замовлень"
@@ -335,7 +331,7 @@ export default async function AdminOrdersPage({
             ) : null}
           </form>
 
-          <div className="admin-order-tools">
+          <div className={styles.tools}>
             <nav
               aria-label="Період замовлень"
               className="admin-order-periods"
@@ -356,21 +352,17 @@ export default async function AdminOrdersPage({
                 </Link>
               ))}
             </nav>
-            <a
-              className="admin-export-button"
-              download
-              href={exportHref({
-                period: activePeriod,
-                query: searchQuery,
-                status: activeStatus,
-              })}
-            >
-              <Download aria-hidden size={16} strokeWidth={1.8} />
-              CSV
-            </a>
+            <details className={styles.exportMenu}>
+              <summary>Дії</summary>
+              <div>
+                <a download href={exportHref({ period: activePeriod, query: searchQuery, status: activeStatus })}>
+                  <Download aria-hidden size={16} strokeWidth={1.8} /> Експорт CSV
+                </a>
+              </div>
+            </details>
           </div>
 
-          <nav className="admin-order-filters" aria-label="Фільтр замовлень">
+          <nav className={`admin-order-filters ${styles.orderStatuses}`} aria-label="Фільтр замовлень">
             <Link
               aria-current={!activeStatus ? "page" : undefined}
               href={ordersHref({
@@ -396,42 +388,22 @@ export default async function AdminOrdersPage({
             ))}
           </nav>
 
+          </section>
+
           <section className="admin-orders-list" aria-label="Список замовлень">
             {orders.length ? (
               orders.map((order) => (
-                <article className="admin-order-row" key={order.id}>
-                  <div className="admin-order-number">
-                    <strong>№{order.order_number}</strong>
-                    <span>{dateFormatter.format(new Date(order.created_at))}</span>
-                  </div>
-                  <div>
-                    <strong>
-                      {order.customer_first_name} {order.customer_last_name}
-                    </strong>
-                    <span>
-                      {order.customer_phone} · {order.delivery_city}
-                    </span>
-                  </div>
-                  <div>
-                    <strong>{priceFormatter.format(order.total)}</strong>
-                    <span>Позицій: {order.items?.[0]?.count ?? 0}</span>
-                  </div>
-                  <span
-                    className={`admin-order-status admin-order-status-${order.status}`}
-                  >
-                    {orderStatusLabels[order.status]}
-                  </span>
-                  <Link
-                    className="admin-row-button"
-                    href={`/admin/orders/${order.id}`}
-                    title={`Відкрити замовлення №${order.order_number}`}
-                  >
-                    <ArrowUpRight aria-hidden size={17} strokeWidth={1.8} />
-                    <span className="sr-only">
-                      Відкрити замовлення №{order.order_number}
-                    </span>
-                  </Link>
-                </article>
+                <AdminOrderCard
+                  key={order.id}
+                  id={order.id}
+                  number={order.order_number}
+                  status={order.status}
+                  total={priceFormatter.format(order.total)}
+                  createdAt={order.created_at}
+                  subject={`${order.customer_first_name} ${order.customer_last_name}`}
+                  detail={`${({ address: "Адресна доставка", post_office: "Нова пошта", taxi: "Таксі", schedule: "За розкладом" } as Record<string, string>)[order.delivery_method] ?? order.delivery_method} · ${order.delivery_city}`}
+                  back={ordersHref({ page: currentPage, period: activePeriod, query: searchQuery, status: activeStatus })}
+                />
               ))
             ) : (
               <div className="admin-empty">
@@ -439,8 +411,9 @@ export default async function AdminOrdersPage({
                 <p>
                   {searchQuery
                     ? "За вашим запитом замовлень не знайдено"
-                    : "Замовлень із таким статусом немає"}
+                    : "За вибраний період і статус замовлень немає."}
                 </p>
+                {searchQuery || activeStatus || activePeriod !== "30d" ? <Link href="/admin/orders">Скинути фільтри</Link> : null}
               </div>
             )}
           </section>

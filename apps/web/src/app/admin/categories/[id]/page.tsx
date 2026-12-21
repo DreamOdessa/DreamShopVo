@@ -7,6 +7,8 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminContext } from "../../../../lib/auth/admin";
 import { getApiUrl } from "../../../../lib/env";
 
+import { editorCatalogHref } from "../../catalog-navigation";
+import styles from "../../catalog-editor.module.css";
 import { AdminNavigation } from "../../admin-navigation";
 import { CategoryImageManager } from "../../category-image-manager";
 import { CategoryEditForm } from "../../category-edit-form";
@@ -31,6 +33,7 @@ type CategoryRow = {
 
 type CategoryPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 type MediaRow = {
@@ -44,7 +47,7 @@ function publicMediaUrl(apiUrl: string, key: string) {
   return `${apiUrl}/media/${encodedKey}`;
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const { isAdmin, supabase, userId } = await getAdminContext();
 
   if (!userId) {
@@ -56,6 +59,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   }
 
   const { id } = await params;
+  const catalogHref = editorCatalogHref("categories", id, await searchParams);
   const [categoryResult, mediaResult] = await Promise.all([
     supabase
       .from("categories")
@@ -83,6 +87,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const media = mediaResult.data?.find(({ kind, mime_type }) => kind === "cover" && mime_type.startsWith("image/")) as MediaRow | undefined;
   const showcase = mediaResult.data?.find(({ kind, mime_type }) => kind === "showcase" && mime_type.startsWith("image/"));
   const apiUrl = getApiUrl();
+  const previewMedia = showcase ?? media;
 
   return (
     <main className="admin-page">
@@ -99,7 +104,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
           <span>Адмін-панель</span>
           <strong>Каталог</strong>
         </div>
-        <Link className="icon-button" href="/admin" title="До каталогу">
+        <Link className="icon-button" href={catalogHref} title="До каталогу">
           <ArrowLeft aria-hidden size={20} strokeWidth={1.8} />
           <span className="sr-only">До каталогу</span>
         </Link>
@@ -108,7 +113,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
 
-        <div className="admin-content">
+        <div className={`admin-content ${styles.editor}`}>
           <header className="admin-page-heading">
             <div>
               <p>Категорія</p>
@@ -116,11 +121,42 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           </header>
 
+          <nav className={styles.sectionLinks} aria-label="Розділи редагування">
+            <a href="#category-edit">Налаштування</a>
+            <a href="#category-media">Зображення</a>
+          </nav>
+
+          <section className="admin-section" aria-labelledby="category-edit">
+            <div className="admin-section-title">
+              <FolderTree aria-hidden size={21} strokeWidth={1.8} />
+              <h2 id="category-edit">Налаштування категорії</h2>
+            </div>
+            <div className="admin-tool admin-edit-tool">
+              <CategoryEditForm
+                previewImage={previewMedia ? {
+                  url: publicMediaUrl(apiUrl, previewMedia.object_key),
+                  altText: previewMedia.alt_text,
+                } : undefined}
+                category={{
+                  description: category.description,
+                  id: category.id,
+                  isActive: category.is_active,
+                  name: category.name,
+                  showInShowcase: category.show_in_showcase,
+                  slug: category.slug,
+                  sortOrder: category.sort_order,
+                }}
+              />
+            </div>
+          </section>
+
           <section className="admin-section" aria-labelledby="category-media">
             <div className="admin-section-title">
               <ImageIcon aria-hidden size={21} strokeWidth={1.8} />
               <h2 id="category-media">Обкладинка</h2>
             </div>
+            <p className={styles.mediaNote}>JPEG, PNG, WebP або AVIF · до 10 МБ на файл</p>
+            <div className={styles.categoryImages}>
             <CategoryImageManager
               apiUrl={apiUrl}
               categoryId={category.id}
@@ -141,25 +177,6 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
               kind="showcase"
               currentImage={showcase ? { altText: showcase.alt_text, url: publicMediaUrl(apiUrl, showcase.object_key) } : null}
             />
-          </section>
-
-          <section className="admin-section" aria-labelledby="category-edit">
-            <div className="admin-section-title">
-              <FolderTree aria-hidden size={21} strokeWidth={1.8} />
-              <h2 id="category-edit">Налаштування категорії</h2>
-            </div>
-            <div className="admin-tool admin-edit-tool">
-              <CategoryEditForm
-                category={{
-                  description: category.description,
-                  id: category.id,
-                  isActive: category.is_active,
-                  name: category.name,
-                  showInShowcase: category.show_in_showcase,
-                  slug: category.slug,
-                  sortOrder: category.sort_order,
-                }}
-              />
             </div>
           </section>
         </div>

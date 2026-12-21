@@ -9,6 +9,7 @@ import {
   type MediaActionResult,
   type ProductImageSlot,
 } from "./media-actions";
+import styles from "./catalog-editor.module.css";
 import { MediaSlotEditor } from "./media-slot-editor";
 
 type ProductImage = {
@@ -76,7 +77,7 @@ export function ProductImageManager({
     <>
       {reorderEnabled && images.length > 0 && <p>Перетягніть фото в інший слот або скористайтеся кнопками переміщення.</p>}
       <p aria-live="polite" role={result?.status === "error" ? "alert" : "status"}>{result?.message}</p>
-      <div className="admin-media-slots" aria-busy={pending}>
+      <div className={`admin-media-slots ${styles.productImages}`} aria-busy={pending}>
         {PRODUCT_SLOTS.map(({ label, slot }) => {
           const currentImage = images.find((image) => image.slot === slot) ?? null;
 
@@ -123,6 +124,7 @@ export function ProductImageManager({
               )}
               <MediaSlotEditor
                 apiUrl={apiUrl}
+                compact={slot !== 0}
                 currentImage={currentImage}
                 entityName={productName}
                 key={currentImage?.objectKey ?? `empty-${slot}`}

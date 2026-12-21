@@ -248,6 +248,20 @@ test("catalog search, filters, and reset work together", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Усі товари" })).toBeVisible();
 });
 
+test("catalog empty search and stock filters can be cleared", async ({ page }) => {
+  const unknown = "неіснуючий товар";
+  await openPublicPage(page, `/catalog?${new URLSearchParams({ q: unknown })}`);
+  await expect(page.getByText(/товарів не знайдено/)).toBeVisible();
+  await expect(page.locator(".product-card")).toHaveCount(0);
+
+  const unavailable = "полуничні";
+  await openPublicPage(page, `/catalog?${new URLSearchParams({ q: unavailable, available: "1" })}`);
+  await expect(page.getByText(/товарів не знайдено/)).toBeVisible();
+  await expect(page.locator(".product-card")).toHaveCount(0);
+  await page.getByRole("link", { name: "Скинути фільтри" }).click();
+  await expect(page.getByRole("link", { name: "Полуничні чипси", exact: true })).toBeVisible();
+});
+
 test("adding a product preserves quantity into the cart", async ({ page }) => {
   await openPublicPage(page, "/product/mango-chips");
   const increase = page.getByRole("button", { name: "Збільшити кількість" });
@@ -260,6 +274,21 @@ test("adding a product preserves quantity into the cart", async ({ page }) => {
   await openPublicPage(page, "/cart");
   await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
   await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+});
+
+test("search suggestion fixture exercises the real catalog endpoint", async ({ request }) => {
+  const matching = await request.get("/api/catalog-suggestions", { params: { q: "чипси" } });
+  expect(matching.ok()).toBe(true);
+  expect(await matching.json()).toEqual({
+    items: [
+      { id: "22222222-2222-4222-8222-222222222222", name: "Мангові чипси", slug: "mango-chips" },
+      { id: "33333333-3333-4333-8333-333333333333", name: "Полуничні чипси", slug: "strawberry-chips" },
+    ],
+  });
+
+  const missing = await request.get("/api/catalog-suggestions", { params: { q: "неіснуючий товар" } });
+  expect(missing.ok()).toBe(true);
+  expect(await missing.json()).toEqual({ items: [] });
 });
 
 test("home shortcuts, search suggestions and delivery information are usable", async ({ page }) => {
@@ -303,14 +332,18 @@ test("the product photo viewer supports arrows, Escape and focus restoration", a
 });
 
 test("cart shows account discount and lets the owner undo clearing", async ({ context, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await authenticateAsFixtureAdmin(context);
   await seedFixtureCart(page);
   await openPublicPage(page, "/cart");
   await expect(page.getByText(/Персональна знижка/)).toBeVisible();
-  await page.getByRole("button", { name: "Очистити кошик" }).click();
+  const clear = page.getByRole("button", { name: "Очистити кошик" });
+  expect((await clear.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await clear.click();
   await expect(page.getByText("Видалити всі товари з кошика?")).toBeVisible();
   await page.getByRole("button", { name: "Так, очистити" }).click();
   await expect(page.getByRole("heading", { name: "Кошик порожній" })).toBeVisible();
+  await expect(page.locator(".cart-empty").getByRole("link", { name: "Перейти до каталогу" })).toBeInViewport();
   await page.getByRole("button", { name: "Повернути до кошика" }).click();
   await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
   await expect(page.locator(".cart-quantity input")).toHaveValue("2");
@@ -425,8 +458,27 @@ test("authenticated checkout opens the test confirmation and clears the cart", a
   if (!(await page.getByLabel("Прізвище").inputValue())) {
     await page.getByLabel("Прізвище").fill("Тестова");
   }
-  await submit.click();
+  let requests = 0;
+  let releaseRequest!: () => void;
+  const inFlight = new Promise<void>((resolve) => { releaseRequest = resolve; });
+  await page.route("**/checkout", async (route) => {
+    if (route.request().method() === "POST") {
+      requests += 1;
+      await inFlight;
+    }
+    await route.continue();
+  });
+  try {
+    await submit.click();
+    await expect.poll(() => requests).toBe(1);
+    await expect(submit).toBeDisabled();
+    await submit.evaluate((button: HTMLButtonElement) => button.click());
+    expect(requests).toBe(1);
+  } finally {
+    releaseRequest();
+  }
   await page.waitForURL("**/orders/88888888-8888-4888-8888-888888888888");
+  expect(requests).toBe(1);
   await expect(page.getByRole("heading", { name: "Дякуємо, замовлення прийнято" })).toBeVisible();
   await expect.poll(() => page.evaluate(
     () => JSON.parse(localStorage.getItem("dreamshop_cart_v1") || "[]").length,
@@ -740,15 +792,36 @@ test("mobile category swipe changes scene without trapping vertical scroll", asy
     await showcase.scrollIntoViewIfNeeded();
     const canvas = showcase.locator(".orange-category-showcase-canvas");
     const count = showcase.locator(".orange-category-showcase-step strong");
+    // A working button round-trip confirms the streamed client component is
+    // hydrated before dispatching synthetic events that React cannot replay.
+    await showcase.getByRole("button", { name: "Наступна категорія" }).click();
+    await expect(count).toHaveText("02");
+    await showcase.getByRole("button", { name: "Попередня категорія" }).click();
+    await expect(count).toHaveText("01");
+
     const swipe = (x: number, y: number) => canvas.evaluate((element, end) => {
-      // WebKit can dispatch touch events but does not expose the Touch constructor.
       const emit = (name: string, clientX: number, clientY: number) => {
-        const event = new Event(name, { bubbles: true, cancelable: true });
-        const changed = [{ identifier: 1, target: element, clientX, clientY }];
-        Object.defineProperties(event, {
-          touches: { value: name === "touchend" ? [] : changed },
-          changedTouches: { value: changed },
-        });
+        const point = { identifier: 1, target: element, clientX, clientY };
+        // The handlers require only the two TouchList fields below. Chromium
+        // supports creating native touches; other engines may expose neither
+        // constructor (or expose one that cannot be constructed).
+        let event: Event;
+        try {
+          const changedTouches = [new Touch(point)];
+          event = new TouchEvent(name, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            touches: name === "touchend" ? [] : changedTouches,
+            changedTouches,
+          });
+        } catch {
+          event = new Event(name, { bubbles: true, cancelable: true, composed: true });
+          Object.defineProperties(event, {
+            touches: { value: name === "touchend" ? [] : [point] },
+            changedTouches: { value: [point] },
+          });
+        }
         element.dispatchEvent(event);
         return event;
       };
@@ -877,8 +950,6 @@ test("mobile checkout keeps recipient fields before the order summary", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await authenticateAsFixtureAdmin(context);
   await seedFixtureCart(page);
-  await page.goto("/");
-
   await openPublicPage(page, "/checkout");
 
   const fields = page.locator(".checkout-fields");
@@ -889,7 +960,21 @@ test("mobile checkout keeps recipient fields before the order summary", async ({
   ]);
 
   expect(fieldsBox?.y).toBeLessThan(summaryBox?.y ?? 0);
-  await expect(page.getByLabel("Ім’я")).toBeVisible();
+  const firstName = page.getByLabel("Ім’я");
+  await expect(firstName).toBeVisible();
+  expect((await firstName.boundingBox())?.y).toBeLessThan(450);
+  await expect(firstName).toHaveCSS("font-size", "16px");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", "32px");
+  const toggle = page.getByRole("button", { name: "Обрати зі списку" });
+  expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const business = page.getByRole("checkbox", { name: "Замовляю для закладу" });
+  const establishment = page.getByRole("textbox", { name: /Назва закладу/ });
+  await expect(establishment).not.toBeVisible();
+  await business.check();
+  await expect(establishment).toBeEditable();
+  await expect(establishment).not.toHaveAttribute("required", "");
+  await business.uncheck();
+  await expect(establishment).not.toBeVisible();
   await expectNoHorizontalOverflow(page, "/checkout");
 });
 
@@ -936,7 +1021,10 @@ test("Nova Poshta lookup switches from branches to lockers and handles an outage
       const query = url.searchParams.get("q");
       await route.fulfill(query === "Немає звʼязку"
         ? { status: 503, headers, json: {} }
-        : { headers, json: { cities: [{ ref: "city-fixture", name: "Одеса" }] } });
+        : { headers, json: { cities: [
+          { ref: "city-fixture", name: "Одеса" },
+          ...Array.from({ length: 8 }, (_, index) => ({ ref: `city-${index}`, name: `Одеський район, варіант ${index + 1}` })),
+        ] } });
     } else {
       expect(url.searchParams.get("cityRef")).toBe("city-fixture");
       const locker = url.searchParams.get("type") === "locker";
@@ -953,12 +1041,24 @@ test("Nova Poshta lookup switches from branches to lockers and handles an outage
   await page.getByRole("button", { name: "Обрати зі списку" }).click();
   const city = page.getByLabel("Місто або населений пункт", { exact: true });
   await city.fill("Од");
-  await expect(page.locator("#nova-poshta-cities option")).toHaveAttribute("value", "Одеса");
-  await city.fill("Одеса");
-  await expect(page.locator("#nova-poshta-warehouses option")).toHaveAttribute("value", "Відділення №11");
+  const cities = page.getByRole("region", { name: "Знайдені населені пункти" });
+  await expect(cities.getByRole("button", { name: "Одеса" })).toBeVisible();
+  expect(await cities.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await cities.focus();
+  await expect(cities).toBeFocused();
+  const axe = await new AxeBuilder({ page }).include("#nova-poshta-cities").withRules(["scrollable-region-focusable"]).analyze();
+  expect(axe.violations).toEqual([]);
+  await city.press("ArrowDown");
+  await expect(cities.getByRole("button", { name: "Одеса" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Відділення №11" })).toBeVisible();
   await page.getByRole("button", { name: "Поштомат", exact: true }).click();
-  await expect(page.locator("#nova-poshta-warehouses option")).toHaveAttribute("value", "Поштомат №99");
-  await page.getByRole("combobox", { name: "Поштомат", exact: true }).fill("Поштомат №99");
+  const lockers = page.getByRole("region", { name: "Знайдені поштомати" });
+  await expect(lockers.getByRole("button", { name: "Поштомат №99" })).toBeVisible();
+  await lockers.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(lockers.getByRole("button", { name: "Поштомат №99" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Поштомат обрано.")).toBeVisible();
 
   await city.fill("Немає звʼязку");

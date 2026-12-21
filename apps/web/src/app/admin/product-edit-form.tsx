@@ -9,6 +9,7 @@ import {
   type AdminActionState,
 } from "./action-state";
 import { deleteProduct, updateProduct } from "./actions";
+import styles from "./catalog-editor.module.css";
 
 type ProductEditFormProps = {
   previewImage?: { altText: string; url: string };
@@ -63,6 +64,18 @@ export function ProductEditForm({
   const savedValues = useRef("");
   const submittedValues = useRef("");
   const [dirty, setDirty] = useState(false);
+  const [slugPreview, setSlugPreview] = useState(product.slug);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [priceError, setPriceError] = useState("");
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () => setKeyboardOpen(viewport.scale === 1 && window.innerHeight - viewport.height > 140);
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => viewport.removeEventListener("resize", resize);
+  }, []);
   const [preview, setPreview] = useState<ReturnType<typeof previewFrom> | null>(null);
 
   useEffect(() => {
@@ -110,6 +123,15 @@ export function ProductEditForm({
           const data = new FormData(event.currentTarget);
           setDirty(JSON.stringify([...data.entries()]) !== savedValues.current);
           if (preview) setPreview(previewFrom(data));
+          const price = event.currentTarget.elements.namedItem("price");
+          const originalPrice = event.currentTarget.elements.namedItem("originalPrice");
+          if (price instanceof HTMLInputElement && originalPrice instanceof HTMLInputElement) {
+            const message = originalPrice.value && originalPrice.valueAsNumber < price.valueAsNumber
+              ? "Стара ціна не може бути меншою за поточну."
+              : "";
+            originalPrice.setCustomValidity(message);
+            setPriceError(message);
+          }
         }}
         onSubmit={(event) => {
           event.preventDefault();
@@ -123,7 +145,7 @@ export function ProductEditForm({
         <input name="discountExclusionPresent" type="hidden" value="1" />
 
         <div className="admin-form-grid">
-          <label className="auth-field">
+          <label className={`auth-field admin-field-wide ${styles.fieldName}`}>
             <span>Назва</span>
             <span className="auth-input-wrap">
               <input
@@ -145,20 +167,27 @@ export function ProductEditForm({
                 defaultValue={product.slug}
                 maxLength={180}
                 name="slug"
+                aria-label="Slug"
+                onChange={(event) => setSlugPreview(event.target.value)}
+                aria-describedby="product-slug-address"
                 pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                 required
                 type="text"
               />
             </span>
+            <small className={styles.fieldHelp} id="product-slug-address">
+              Посилання: /product/{slugPreview ? encodeURIComponent(slugPreview.trim().toLowerCase()) : "…"}
+            </small>
           </label>
 
           <label className="auth-field admin-field-wide">
             <span>Категорія</span>
             <select
-              defaultValue={product.categoryId}
+              defaultValue={categories.some(({ id }) => id === product.categoryId) ? product.categoryId : ""}
               name="categoryId"
               required
             >
+              <option value="" disabled>{categories.length ? "Оберіть категорію" : "Немає доступних категорій"}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -167,7 +196,7 @@ export function ProductEditForm({
             </select>
           </label>
 
-          <label className="auth-field">
+          <label className={`auth-field ${styles.currency}`}>
             <span>Ціна, ₴</span>
             <span className="auth-input-wrap">
               <input
@@ -179,10 +208,11 @@ export function ProductEditForm({
                 step="0.01"
                 type="number"
               />
+              <span aria-hidden>₴</span>
             </span>
           </label>
 
-          <label className="auth-field">
+          <label className={`auth-field ${styles.currency}`}>
             <span>Стара ціна, ₴</span>
             <span className="auth-input-wrap">
               <input
@@ -190,19 +220,27 @@ export function ProductEditForm({
                 inputMode="decimal"
                 min={0}
                 name="originalPrice"
+                aria-label="Стара ціна, ₴"
+                aria-describedby="product-price-note"
+                aria-invalid={priceError ? true : undefined}
                 step="0.01"
                 type="number"
               />
+              <span aria-hidden>₴</span>
             </span>
+            <small className={styles.fieldHelp} id="product-price-note">
+              {priceError || "Вкажіть попередню ціну, якщо вона не менша за поточну."}
+            </small>
           </label>
 
           <label className="auth-field">
-            <span>Вага</span>
+            <span>Вага / об’єм</span>
             <span className="auth-input-wrap">
               <input
                 defaultValue={product.weight ?? ""}
                 maxLength={100}
                 name="weight"
+                placeholder="Напр., 50 г або 250 мл"
                 type="text"
               />
             </span>
@@ -220,6 +258,7 @@ export function ProductEditForm({
                 type="number"
               />
             </span>
+            <small className={styles.fieldHelp}>Менше число показує товар раніше в межах сортування за порядком.</small>
           </label>
 
           <label className="auth-field">
@@ -259,48 +298,64 @@ export function ProductEditForm({
           </label>
         </div>
 
-        <div className="admin-checks">
+        <fieldset className={styles.settings}>
+          <legend>Публікація, наявність і маркування</legend>
           <label>
             <input
               defaultChecked={product.isActive}
               name="isActive"
+              aria-label="Активний"
+              aria-describedby="product-setting-isActive"
               type="checkbox"
             />
-            Активний
+            <span>Активний</span>
+            <small className={styles.fieldHelp} id="product-setting-isActive">Видимий у каталозі, якщо категорія теж активна.</small>
           </label>
           <label>
             <input
               defaultChecked={product.inStock}
               name="inStock"
+              aria-label="В наявності"
+              aria-describedby="product-setting-inStock"
               type="checkbox"
             />
-            В наявності
+            <span>В наявності</span>
+            <small className={styles.fieldHelp} id="product-setting-inStock">За залишку 0 товар недоступний незалежно від цієї позначки.</small>
           </label>
           <label>
             <input
               defaultChecked={product.organic}
               name="organic"
+              aria-label="Organic"
+              aria-describedby="product-setting-organic"
               type="checkbox"
             />
-            Organic
+            <span>Organic</span>
+            <small className={styles.fieldHelp} id="product-setting-organic">Показати позначку органічного товару.</small>
           </label>
           <label>
             <input
               defaultChecked={product.isPopular}
               name="isPopular"
+              aria-label="Популярний"
+              aria-describedby="product-setting-isPopular"
               type="checkbox"
             />
-            Популярний
+            <span>Популярний</span>
+            <small className={styles.fieldHelp} id="product-setting-isPopular">Дозволити показ у добірці на головній.</small>
           </label>
           <label>
             <input
               defaultChecked={product.excludeFromDiscounts}
               name="excludeFromDiscounts"
+              aria-label="Не застосовувати знижки"
+              aria-describedby="product-setting-excludeFromDiscounts"
               type="checkbox"
             />
-            Не застосовувати знижки
+            <span>Не застосовувати знижки</span>
+            <small className={styles.fieldHelp} id="product-setting-excludeFromDiscounts">Товар не бере участі в додаткових знижках кошика.</small>
           </label>
-        </div>
+        </fieldset>
 
         <div
           aria-live="polite"
@@ -310,7 +365,17 @@ export function ProductEditForm({
           {updateState.message}
         </div>
 
+        <div className={styles.saveBar} data-keyboard-open={keyboardOpen}>
         {dirty && <p role="status">Є незбережені зміни.</p>}
+        <button
+          className="admin-submit-button"
+          disabled={updatePending || deletePending}
+          type="submit"
+        >
+          {updatePending ? <LoaderCircle aria-hidden className="auth-spinner" size={18} />
+            : <Save aria-hidden size={18} strokeWidth={1.8} />}
+          Зберегти
+        </button>
         <button type="button" className="admin-submit-button"
           aria-expanded={Boolean(preview)}
           onClick={() => {
@@ -320,6 +385,7 @@ export function ProductEditForm({
           }}>
           {preview ? "Закрити попередній перегляд" : "Попередній перегляд картки"}
         </button>
+        </div>
         {preview && (
           <section className="admin-product-preview" aria-label="Попередній перегляд картки">
             <small>Попередній перегляд · Не опубліковано</small>
@@ -331,18 +397,7 @@ export function ProductEditForm({
             {preview.description && <p>{preview.description}</p>}
           </section>
         )}
-        <button
-          className="admin-submit-button"
-          disabled={updatePending || deletePending}
-          type="submit"
-        >
-          {updatePending ? (
-            <LoaderCircle aria-hidden className="auth-spinner" size={18} />
-          ) : (
-            <Save aria-hidden size={18} strokeWidth={1.8} />
-          )}
-          Зберегти
-        </button>
+
       </form>
 
       <div className="admin-danger-zone">

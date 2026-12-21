@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { isTelegramAuthEmail } from "../../../lib/auth/telegram";
 
+import styles from "../operations.module.css";
 import { AdminNavigation } from "../admin-navigation";
 import { CustomerDiscountForm } from "./customer-discount-form";
 
@@ -240,7 +241,7 @@ export default async function AdminCustomersPage({
 
           <section
             aria-label="Список клієнтів"
-            className="admin-customers-list"
+            className={`admin-customers-list ${styles.customerList}`}
           >
             {customers.length ? (
               customers.map((customer) => {
@@ -251,7 +252,7 @@ export default async function AdminCustomersPage({
                     <span className="admin-customer-icon">
                       <UserRound aria-hidden size={20} strokeWidth={1.6} />
                     </span>
-                    <div className="admin-customer-name">
+                    <div className={`admin-customer-name ${styles.customerNameBlock}`}>
                       <strong>
                         {customer.first_name} {customer.last_name ?? ""}
                       </strong>
@@ -275,7 +276,7 @@ export default async function AdminCustomersPage({
                       />
                     </div>
                     <Link
-                      className="admin-row-button"
+                      className={`admin-row-button ${styles.customerLink}`}
                       href={`/admin/customers/${customer.id}`}
                       title={`Відкрити картку ${customer.first_name}`}
                     >

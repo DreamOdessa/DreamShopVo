@@ -11,6 +11,7 @@ import {
 } from "../../../lib/orders";
 
 import { initialAdminActionState } from "../action-state";
+import styles from "../operations.module.css";
 import { updateOrderStatus } from "./actions";
 
 type OrderStatusFormProps = {
@@ -33,6 +34,10 @@ export function OrderStatusForm({
   const [nextStatus, setNextStatus] = useState<OrderStatus>(
     availableStatuses[0] ?? status,
   );
+
+  const [tracking, setTracking] = useState("");
+  const [cancelConfirmed, setCancelConfirmed] = useState(false);
+  const selectedStatus = availableStatuses.includes(nextStatus) ? nextStatus : availableStatuses[0] ?? status;
 
   useEffect(() => {
     if (state.status !== "success") {
@@ -59,10 +64,11 @@ export function OrderStatusForm({
         <span>Новий статус</span>
         <select
           name="status"
-          onChange={(event) =>
-            setNextStatus(event.target.value as OrderStatus)
-          }
-          value={nextStatus}
+          onChange={(event) => {
+            setNextStatus(event.target.value as OrderStatus);
+            setCancelConfirmed(false);
+          }}
+          value={selectedStatus}
         >
           {availableStatuses.map((nextStatus) => (
             <option key={nextStatus} value={nextStatus}>
@@ -71,7 +77,7 @@ export function OrderStatusForm({
           ))}
         </select>
       </label>
-      {nextStatus === "shipped" && deliveryMethod === "post_office" ? (
+      {selectedStatus === "shipped" && deliveryMethod === "post_office" ? (
         <label>
           <span>ТТН Нової пошти</span>
           <input
@@ -80,14 +86,22 @@ export function OrderStatusForm({
             maxLength={14}
             minLength={14}
             name="trackingNumber"
+            aria-describedby={`tracking-hint-${orderId}`}
+            onChange={(event) => setTracking(event.target.value)}
+            value={tracking}
             pattern="[0-9]{14}"
             placeholder="14 цифр"
             required
             type="text"
           />
+          <small id={`tracking-hint-${orderId}`} className={styles.formsHint}>Для відправлення Новою поштою потрібна ТТН із 14 цифр.</small>
         </label>
       ) : null}
-      <button className="admin-submit-button" disabled={pending} type="submit">
+      {selectedStatus === "cancelled" ? <label className={styles.confirmLabel}>
+        <input type="checkbox" required checked={cancelConfirmed} onChange={(event) => setCancelConfirmed(event.target.checked)} />
+        <span>Підтверджую скасування замовлення</span>
+      </label> : null}
+      <button className="admin-submit-button" disabled={pending || (selectedStatus === "cancelled" && !cancelConfirmed)} type="submit">
         {pending ? (
           <LoaderCircle aria-hidden className="auth-spinner" size={17} />
         ) : null}

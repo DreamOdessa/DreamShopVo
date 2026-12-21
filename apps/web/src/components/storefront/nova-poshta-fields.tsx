@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, LoaderCircle, MapPin, Package, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { createClient } from "../../lib/supabase/client";
 
@@ -76,6 +76,49 @@ async function deliveryRequest<T>(
   return (await response.json()) as T;
 }
 
+function focusFirstSuggestion(event: KeyboardEvent<HTMLInputElement>, id: string) {
+  if (event.key !== "ArrowDown") return;
+  const first = document.getElementById(id)?.querySelector<HTMLButtonElement>("button");
+  if (first) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function LookupSuggestions<T extends { ref: string; name: string }>({
+  id, name, options, onSelect, onLeave,
+}: {
+  id: string; name: string; options: T[];
+  onSelect: (option: T) => void; onLeave: () => void;
+}) {
+  return (
+    <div aria-label={name} className="checkout-suggestions" id={id} role="region" tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onLeave();
+          return;
+        }
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        const buttons = [...event.currentTarget.querySelectorAll("button")];
+        const active = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const destination = event.key === "Home" ? buttons[0] : event.key === "End" ? buttons.at(-1)
+          : event.key === "ArrowDown" ? buttons[Math.min(active + 1, buttons.length - 1)]
+          : buttons[Math.max(active - 1, 0)];
+        if (destination) {
+          event.preventDefault();
+          destination.focus();
+        }
+      }}>
+      <ul>
+        {options.map((option) => <li key={option.ref}>
+          <button type="button" onClick={() => onSelect(option)}>{option.name}</button>
+        </li>)}
+      </ul>
+    </div>
+  );
+}
+
 export function NovaPoshtaFields({
   apiUrl,
   fieldErrors,
@@ -98,6 +141,8 @@ export function NovaPoshtaFields({
   const [warehousesLoading, setWarehousesLoading] = useState(false);
   const [message, setMessage] = useState("");
   const warehouseInputRef = useRef<HTMLInputElement>(null);
+  const cityInputRef = useRef<HTMLInputElement>(null);
+  const manualCityRef = useRef<HTMLInputElement>(null);
 
   const usesNovaPoshta = deliveryMethod === "post_office" && !manualEntry;
 
@@ -221,16 +266,22 @@ export function NovaPoshtaFields({
     warehouseQuery,
   ]);
 
-  function selectCity(value: string) {
+  function selectCity(value: string, choice?: City) {
     setCityQuery(value);
     setWarehouseQuery("");
     setSelectedWarehouseRef("");
     warehouseInputRef.current?.setCustomValidity("");
-    const selectedCity = cities.find((city) => city.name === value);
+    const selectedCity = choice ?? cities.find((city) => city.name === value);
 
     setSelectedCityRef(selectedCity?.ref ?? "");
+    cityInputRef.current?.setCustomValidity(
+      value && !selectedCity ? "Оберіть населений пункт зі списку або введіть дані вручну." : "",
+    );
     if (!selectedCity) {
+      setCities([]);
       setWarehouses([]);
+    } else {
+      setMessage("Населений пункт обрано.");
     }
   }
 
@@ -241,6 +292,9 @@ export function NovaPoshtaFields({
 
     setDeliveryMethod(value);
     setManualEntry(false);
+    setWarehouseQuery("");
+    setSelectedWarehouseRef("");
+    setWarehouses([]);
     setMessage("");
   }
 
@@ -253,11 +307,12 @@ export function NovaPoshtaFields({
     warehouseInputRef.current?.setCustomValidity("");
   }
 
-  function selectWarehouse(value: string, input: HTMLInputElement) {
+  function selectWarehouse(value: string, input: HTMLInputElement, choice?: Warehouse) {
     setWarehouseQuery(value);
-    const selectedWarehouse = warehouses.find(
+    const selectedWarehouse = choice ?? warehouses.find(
       (warehouse) => warehouse.name === value,
     );
+    if (!selectedWarehouse) setWarehouses([]);
 
     setSelectedWarehouseRef(selectedWarehouse?.ref ?? "");
     input.setCustomValidity(
@@ -295,7 +350,7 @@ export function NovaPoshtaFields({
 
       {usesNovaPoshta ? (
         <>
-          <label className="checkout-field">
+          <label className="checkout-field checkout-field-wide">
             <span>Місто або населений пункт</span>
             <span className="checkout-input-wrap">
               <MapPin aria-hidden size={17} />
@@ -307,11 +362,12 @@ export function NovaPoshtaFields({
                 }
                 aria-invalid={Boolean(fieldErrors?.city)}
                 autoComplete="address-level2"
-                list="nova-poshta-cities"
                 maxLength={80}
                 minLength={2}
                 name="city"
                 onChange={(event) => selectCity(event.target.value)}
+                onKeyDown={(event) => focusFirstSuggestion(event, "nova-poshta-cities")}
+                ref={cityInputRef}
                 placeholder="Почніть вводити назву"
                 required
                 value={cityQuery}
@@ -332,12 +388,13 @@ export function NovaPoshtaFields({
                 {fieldErrors.city}
               </small>
             ) : null}
-            <datalist id="nova-poshta-cities">
-              {cities.map((city) => (
-                <option key={city.ref} value={city.name} />
-              ))}
-            </datalist>
           </label>
+          {!selectedCityRef && cities.length > 0 ? <LookupSuggestions id="nova-poshta-cities"
+            name="Знайдені населені пункти" options={cities} onLeave={() => cityInputRef.current?.focus()}
+            onSelect={(city) => {
+              selectCity(city.name, city);
+              requestAnimationFrame(() => warehouseInputRef.current?.focus());
+            }} /> : null}
 
           <fieldset className="checkout-pickup-type checkout-field-wide">
             <legend>Куди доставити</legend>
@@ -375,13 +432,13 @@ export function NovaPoshtaFields({
                 }
                 aria-invalid={Boolean(fieldErrors?.deliveryDetails)}
                 disabled={!selectedCityRef}
-                list="nova-poshta-warehouses"
                 maxLength={500}
                 minLength={2}
                 name="deliveryDetails"
                 onChange={(event) =>
                   selectWarehouse(event.target.value, event.currentTarget)
                 }
+                onKeyDown={(event) => focusFirstSuggestion(event, "nova-poshta-warehouses")}
                 placeholder={
                   selectedCityRef
                     ? pickupKind === "branch"
@@ -409,14 +466,17 @@ export function NovaPoshtaFields({
                 {fieldErrors.deliveryDetails}
               </small>
             ) : null}
-            <datalist id="nova-poshta-warehouses">
-              {warehouses.map((warehouse) => (
-                <option key={warehouse.ref} value={warehouse.name}>
-                  {warehouse.name}
-                </option>
-              ))}
-            </datalist>
           </label>
+          {!selectedWarehouseRef && warehouses.length > 0 ? <LookupSuggestions id="nova-poshta-warehouses"
+            name={pickupKind === "branch" ? "Знайдені відділення" : "Знайдені поштомати"}
+            options={warehouses} onLeave={() => warehouseInputRef.current?.focus()}
+            onSelect={(warehouse) => {
+              const input = warehouseInputRef.current;
+              if (input) {
+                selectWarehouse(warehouse.name, input, warehouse);
+                input.focus();
+              }
+            }} /> : null}
 
           <div
             aria-live="polite"
@@ -429,6 +489,7 @@ export function NovaPoshtaFields({
               onClick={() => {
                 setManualEntry(true);
                 setMessage("");
+                requestAnimationFrame(() => manualCityRef.current?.focus());
               }}
               type="button"
             >
@@ -446,7 +507,12 @@ export function NovaPoshtaFields({
               }
               aria-invalid={Boolean(fieldErrors?.city)}
               autoComplete="address-level2"
-              defaultValue={cityQuery}
+              value={cityQuery}
+              onChange={(event) => {
+                setCityQuery(event.target.value);
+                setSelectedCityRef("");
+              }}
+              ref={manualCityRef}
               maxLength={120}
               minLength={2}
               name="city"
@@ -476,7 +542,11 @@ export function NovaPoshtaFields({
                   : undefined
               }
               aria-invalid={Boolean(fieldErrors?.deliveryDetails)}
-              defaultValue={warehouseQuery}
+              value={warehouseQuery}
+              onChange={(event) => {
+                setWarehouseQuery(event.target.value);
+                setSelectedWarehouseRef("");
+              }}
               maxLength={500}
               minLength={2}
               name="deliveryDetails"
@@ -485,7 +555,7 @@ export function NovaPoshtaFields({
                   ? pickupKind === "branch"
                     ? "Наприклад: Нова пошта, відділення №12"
                     : "Наприклад: Нова пошта, поштомат №34188"
-                  : "Вкажіть адресу та необхідні деталі"
+                  : "Вулиця, будинок, квартира або офіс"
               }
               required
               rows={3}
@@ -507,6 +577,7 @@ export function NovaPoshtaFields({
                 onClick={() => {
                   setManualEntry(false);
                   setMessage("");
+                  requestAnimationFrame(() => cityInputRef.current?.focus());
                 }}
                 type="button"
               >

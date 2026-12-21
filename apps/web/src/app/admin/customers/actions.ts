@@ -55,6 +55,7 @@ export async function updateCustomerDiscount(
   }
 
   revalidatePath("/admin/customers");
+  revalidatePath(`/admin/customers/${customerId}`);
   revalidatePath("/checkout");
 
   return {

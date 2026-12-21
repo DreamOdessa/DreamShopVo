@@ -93,7 +93,7 @@
 
 .galleryImage {
   object-fit: contain;
-  animation: product-photo-swap 180ms ease-out;
+  animation: product-photo-swap 200ms ease-out;
 }
 
 .galleryMissing { width: 100%; height: 100%; }
@@ -235,3 +235,28 @@
 
 .homeAnnouncement h2 { margin-block: 0 .5rem; color: var(--ds-brand-strong); }
 .homeAnnouncement a { display: inline-flex; gap: .35rem; align-items: center; min-height: 44px; }
+
+.galleryTouch[data-empty] {
+  background: var(--ds-surface-muted);
+}
+
+.galleryTouch[data-empty] .galleryMissing {
+  gap: 0.6rem;
+  color: var(--ds-brand-strong);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .galleryDialog[open] { animation: gallery-viewer-enter 220ms var(--ds-motion-ease) both; }
+  .galleryDialog[open]::backdrop { animation: gallery-backdrop-enter 150ms var(--ds-motion-ease) both; }
+}
+
+@keyframes gallery-viewer-enter {
+  from { opacity: .65; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes gallery-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

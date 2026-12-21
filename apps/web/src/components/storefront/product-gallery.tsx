@@ -106,25 +106,27 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
       </div>
     );
 
-  const renderArrows = (fullscreen = false) => hasMultipleImages ? (
+  const renderControls = (fullscreen = false) => images.length ? (
     <>
-      <button
-        aria-label={fullscreen ? "Попереднє фото у перегляді" : "Попереднє фото"}
-        className="product-gallery-arrow product-gallery-arrow-previous"
-        onClick={() => change(-1)}
-        type="button"
-      >
-        <ChevronLeft aria-hidden size={21} />
-      </button>
-      <button
-        aria-label={fullscreen ? "Наступне фото у перегляді" : "Наступне фото"}
-        className="product-gallery-arrow product-gallery-arrow-next"
-        onClick={() => change(1)}
-        ref={fullscreen ? undefined : nextArrow}
-        type="button"
-      >
-        <ChevronRight aria-hidden size={21} />
-      </button>
+      {hasMultipleImages ? <>
+        <button
+          aria-label={fullscreen ? "Попереднє фото у перегляді" : "Попереднє фото"}
+          className="product-gallery-arrow product-gallery-arrow-previous"
+          onClick={() => change(-1)}
+          type="button"
+        >
+          <ChevronLeft aria-hidden size={21} />
+        </button>
+        <button
+          aria-label={fullscreen ? "Наступне фото у перегляді" : "Наступне фото"}
+          className="product-gallery-arrow product-gallery-arrow-next"
+          onClick={() => change(1)}
+          ref={fullscreen ? undefined : nextArrow}
+          type="button"
+        >
+          <ChevronRight aria-hidden size={21} />
+        </button>
+      </> : null}
       <span className="product-gallery-count" aria-live="polite">
         {selectedIndex + 1} / {images.length}
       </span>
@@ -136,6 +138,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
       <div
         className={`product-gallery-main ${styles.galleryTouch}`}
         data-product-hero={productSlug}
+        data-empty={!images.length || undefined}
         onKeyDown={onKeyDown}
         ref={main}
         tabIndex={-1}
@@ -155,7 +158,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
             <span className={styles.galleryZoom}><Maximize2 aria-hidden size={19} /></span>
           </button>
         ) : renderPhoto()}
-        {renderArrows()}
+        {renderControls()}
       </div>
 
       {hasMultipleImages ? (
@@ -188,7 +191,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
       >
         <div className={`${styles.galleryDialogStage} ${styles.galleryTouch}`} {...touchHandlers}>
           {renderPhoto(true)}
-          {renderArrows(true)}
+          {renderControls(true)}
         </div>
         <button
           autoFocus

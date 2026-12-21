@@ -269,6 +269,8 @@ function matchingProducts(searchParams) {
   const name = searchParams.get("name")?.replace(/^ilike\.%|%$/g, "").toLowerCase();
   const prices = searchParams.getAll("price");
   const availableOnly = searchParams.get("in_stock") === "eq.true";
+  const activeOnly = searchParams.get("is_active") === "eq.true";
+  const activeCategoryOnly = searchParams.get("category.is_active") === "eq.true";
   const excludedId = idFilter?.startsWith("neq.")
     ? idFilter.replace("neq.", "")
     : null;
@@ -287,6 +289,8 @@ function matchingProducts(searchParams) {
     if (slug && product.slug !== slug.replace("eq.", "")) return false;
     if (name && !product.name.toLowerCase().includes(name)) return false;
     if (availableOnly && !product.in_stock) return false;
+    if (activeOnly && !product.is_active) return false;
+    if (activeCategoryOnly && !product.category.is_active) return false;
     for (const price of prices) {
       if (price.startsWith("gte.") && product.price < Number(price.slice(4))) return false;
       if (price.startsWith("lte.") && product.price > Number(price.slice(4))) return false;
@@ -307,6 +311,13 @@ function fixtureUser(request) {
     const [, jwt] = request.headers.authorization.split(" ");
     const { sub } = JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
     if (sub === fixtureAdmin.id) return fixtureAdmin;
+    if (typeof sub === "string" && /^b2000001-0000-4000-8000-[0-9a-f]{12}$/.test(sub)) return {
+      ...fixtureAdmin,
+      email: `business-${sub.slice(-12)}@fixture.invalid`,
+      id: sub,
+      app_metadata: { role: "customer" },
+      user_metadata: { first_name: customerProfile.first_name },
+    };
     if (sub === customerProfile.id) return {
       ...fixtureAdmin,
       email: customerProfile.email,
@@ -544,7 +555,14 @@ const mockSupabase = createServer(async (request, response) => {
 
   if (url.pathname === "/rest/v1/products") {
     const rows = matchingProducts(url.searchParams);
-    sendJson(response, rows, rows.length);
+    // Use the same fixture data for the real typeahead route; honor its ordering and limit.
+    if (url.searchParams.get("order") === "in_stock.desc,name.asc") {
+      rows.sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || a.name.localeCompare(b.name, "uk"));
+      const limit = Number(url.searchParams.get("limit") ?? rows.length);
+      sendJson(response, rows.slice(0, limit), rows.length);
+    } else {
+      sendJson(response, rows, rows.length);
+    }
     return;
   }
 
@@ -570,7 +588,34 @@ const mockSupabase = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === "/health") {
+    return sendJson(response, { status: "ok" });
+  }
+
+  if (url.pathname === "/admin/health") {
+    if (fixtureUser(request)?.id !== fixtureAdmin.id) return fixtureError(response, 403, "42501");
+    return sendJson(response, { status: "ok", services: { telegram: true, telegramOrders: false } });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/set_customer_discount" && request.method === "POST") {
+    if (fixtureUser(request)?.id !== fixtureAdmin.id) return fixtureError(response, 403, "42501");
+    const { p_user_id, p_discount_percent } = await readJson(request);
+    if (p_user_id !== customerProfile.id) return fixtureError(response, 404, "P0002");
+    if (!Number.isFinite(p_discount_percent) || p_discount_percent < 0 || p_discount_percent > 100) {
+      return fixtureError(response, 400, "22023");
+    }
+    return sendJson(response, null);
+  }
+
   if (url.pathname === "/rest/v1/orders") {
+    if (url.searchParams.get("select")?.startsWith("order_number,created_at,status,total,")) {
+      const status = url.searchParams.get("status");
+      const since = url.searchParams.get("created_at")?.replace(/^gte\./, "");
+      const rows = [order, testCheckoutOrder].filter((row) =>
+        (!status || status === `eq.${row.status}`) && (!since || row.created_at >= since)
+      );
+      return sendJson(response, rows);
+    }
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
     const rows = exactId
       ? [order, testCheckoutOrder, shippedOrder, savedPromotionOrder ?? testPromotionOrder].filter((entry) => entry.id === exactId)

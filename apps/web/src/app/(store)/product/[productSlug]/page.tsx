@@ -1,4 +1,5 @@
 import { ProductPrice } from "../../../../components/storefront/product-price";
+import { discountedUnitPrice } from "../../../../lib/account-pricing";
 import { getAccountPricing } from "../../../../lib/account-pricing-server";
 import { ProductCommunity } from "../../../../components/community/product-community";
 import { getProductFacts } from "../../../../lib/product-facts";
@@ -68,9 +69,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const [relatedProducts, facts] = await Promise.all([
+  const [relatedProducts, facts, pricing] = await Promise.all([
     getRelatedCatalogProducts(product.category.id, product.id),
     getProductFacts(product.id),
+    getAccountPricing(),
   ]);
   const shownFacts = productFactKeys.filter((key) => facts[key]);
   const siteUrl = getCanonicalSiteUrl();
@@ -145,58 +147,61 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <p>{product.category.name}</p>
           <h1 id="product-title">{product.name}</h1>
 
-          <div className="product-detail-price">
-            <ProductPrice price={product.price} originalPrice={product.originalPrice}
-              percent={(await getAccountPricing()).percent} excluded={product.excludeFromDiscounts} />
-          </div>
+          <div className="product-purchase-panel">
+            <div className="product-detail-price">
+              <ProductPrice price={product.price} originalPrice={product.originalPrice}
+                percent={pricing.percent} excluded={product.excludeFromDiscounts} />
+            </div>
 
-          <div className="product-detail-statuses">
-            <span
-              className={
-                product.inStock
-                  ? "product-stock product-stock-active"
-                  : "product-stock"
-              }
-            >
-              {product.inStock ? "У наявності" : "Немає в наявності"}
-            </span>
-            {product.inStock &&
-            product.stockQuantity !== null &&
-            product.stockQuantity <= 5 ? (
-              <span>Залишилось: {product.stockQuantity}</span>
-            ) : null}
-            {product.organic ? <span>Органічний</span> : null}
-            {product.weight ? <span>{product.weight}</span> : null}
-          </div>
+            <div className="product-detail-statuses">
+              <span
+                className={
+                  product.inStock
+                    ? "product-stock product-stock-active"
+                    : "product-stock"
+                }
+              >
+                {product.inStock ? "У наявності" : "Немає в наявності"}
+              </span>
+              {product.inStock &&
+              product.stockQuantity !== null &&
+              product.stockQuantity <= 5 ? (
+                <span>Залишилось: {product.stockQuantity}</span>
+              ) : null}
+              {product.organic ? <span>Органічний</span> : null}
+              {product.weight ? <span>{product.weight}</span> : null}
+            </div>
 
-          <div className="product-detail-actions">
-            <AddToCartButton
-              mobileDock
-              product={{
-                id: product.id,
-                imageObjectKey:
-                  firstProductPhoto(product.images, ({ sortOrder }) => sortOrder)?.objectKey ?? null,
-                inStock: product.inStock,
-                name: product.name,
-                price: product.price,
-                excludeFromDiscounts: product.excludeFromDiscounts,
-                slug: product.slug,
-                stockQuantity: product.stockQuantity,
-              }}
-            />
-            <WishlistButton
-              productId={product.id}
-              productName={product.name}
-              returnPath={`/product/${product.slug}`}
-              wishlisted={false}
-            />
+            <div className="product-detail-actions">
+              {product.inStock ? <AddToCartButton
+                mobileDock
+                displayPrice={discountedUnitPrice(product.price, pricing.percent, product.excludeFromDiscounts)}
+                product={{
+                  id: product.id,
+                  imageObjectKey:
+                    firstProductPhoto(product.images, ({ sortOrder }) => sortOrder)?.objectKey ?? null,
+                  inStock: product.inStock,
+                  name: product.name,
+                  price: product.price,
+                  excludeFromDiscounts: product.excludeFromDiscounts,
+                  slug: product.slug,
+                  stockQuantity: product.stockQuantity,
+                }}
+              /> : null}
+              <WishlistButton
+                productId={product.id}
+                productName={product.name}
+                returnPath={`/product/${product.slug}`}
+                wishlisted={false}
+              />
+            </div>
           </div>
 
           {product.ingredients.length ? (
-            <div className="product-detail-description">
-              <h2>Склад</h2>
+            <details className="product-detail-description product-detail-disclosure" open>
+              <summary><h2>Склад</h2></summary>
               <ul>{product.ingredients.map((ingredient, index) => <li key={`${index}:${ingredient}`}>{ingredient}</li>)}</ul>
-            </div>
+            </details>
           ) : null}
           {shownFacts.map((key) => (
             <div className="product-detail-description" key={key}>
@@ -210,6 +215,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <p>{product.description}</p>
             </div>
           ) : null}
+          <details className="product-detail-description product-detail-disclosure">
+            <summary><h2>Доставка та оплата</h2></summary>
+            <p>Доступні способи доставки й оплати можна переглянути перед підтвердженням замовлення.</p>
+            <Link href="/delivery">Умови доставки й оплати</Link>
+          </details>
         </section>
       </div>
 

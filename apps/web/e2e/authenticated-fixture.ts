@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { BrowserContext } from "@playwright/test";
 
 export const fixtureAdmin = {
@@ -68,3 +69,13 @@ export const authenticateAsFixtureAdmin = (context: BrowserContext, baseURL?: st
   authenticateFixture(context, fixtureAdmin, baseURL);
 export const authenticateAsFixtureBuyer = (context: BrowserContext, baseURL?: string) =>
   authenticateFixture(context, fixtureBuyer, baseURL);
+
+// A distinct mock buyer per application flow keeps retries and browser projects isolated.
+export const authenticateAsNewBusinessFixtureBuyer = (context: BrowserContext, baseURL?: string) => {
+  const unique = randomUUID().slice(-12);
+  return authenticateFixture(context, {
+    ...fixtureBuyer,
+    id: `b2000001-0000-4000-8000-${unique}`,
+    email: `business-${unique}@fixture.invalid`,
+  }, baseURL);
+};

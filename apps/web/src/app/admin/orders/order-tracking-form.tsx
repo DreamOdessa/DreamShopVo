@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { initialAdminActionState } from "../action-state";
 import { updateOrderTracking } from "./actions";
@@ -21,6 +21,7 @@ export function OrderTrackingForm({
     initialAdminActionState,
   );
   const router = useRouter();
+  const [tracking, setTracking] = useState(trackingNumber ?? "");
 
   useEffect(() => {
     if (state.status !== "success") {
@@ -38,7 +39,9 @@ export function OrderTrackingForm({
         <span>ТТН Нової пошти</span>
         <input
           autoComplete="off"
-          defaultValue={trackingNumber ?? ""}
+          value={tracking}
+          onChange={(event) => setTracking(event.target.value)}
+          aria-describedby={`tracking-update-hint-${orderId}`}
           inputMode="numeric"
           maxLength={14}
           minLength={14}
@@ -48,6 +51,7 @@ export function OrderTrackingForm({
           required
           type="text"
         />
+        <small id={`tracking-update-hint-${orderId}`}>ТТН має складатися рівно з 14 цифр.</small>
       </label>
       <button className="admin-submit-button" disabled={pending} type="submit">
         {pending ? (

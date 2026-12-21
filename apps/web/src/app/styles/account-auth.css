@@ -385,3 +385,24 @@
     margin-inline-start: auto;
   }
 }
+
+.account-title-row h1 {
+  font-size: var(--ds-type-page);
+}
+
+.account-section-heading h2 {
+  font-size: var(--ds-type-section);
+  line-height: 1.33;
+}
+
+.profile-card {
+  padding: var(--ds-space-card);
+}
+
+.account-quick-links {
+  gap: var(--ds-space-control);
+}
+
+.account-order-filters {
+  flex-wrap: wrap;
+}

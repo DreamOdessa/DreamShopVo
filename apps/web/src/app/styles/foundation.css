@@ -220,3 +220,17 @@ svg {
     animation: none;
   }
 }
+
+/* Shared scale for forms and work screens; editorial display type is independent. */
+:root {
+  --ds-type-page: clamp(2rem, 1.4rem + 2vw, 3rem);
+  --ds-type-section: 1.5rem;
+  --ds-type-body: 1rem;
+  --ds-type-label: 0.875rem;
+  --ds-type-caption: 0.75rem;
+  --ds-space-label: 0.5rem;
+  --ds-space-control: 0.75rem;
+  --ds-space-field: 1rem;
+  --ds-space-card: clamp(1rem, 2vw, 1.5rem);
+  --ds-space-block: clamp(1.5rem, 3vw, 2rem);
+}

@@ -82,3 +82,46 @@
     transform: none;
   }
 }
+
+/* Inputs stay readable under the mobile keyboard; do not resize checkboxes. */
+:is(.auth-input-wrap input, .auth-field > input, .profile-card :is(input, textarea),
+    .admin-form :is(input, select, textarea), .admin-catalog-filter-form :is(input, select),
+    .admin-order-search input):not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+  font-size: var(--ds-type-body);
+}
+
+:is(.auth-field, .profile-field) {
+  gap: var(--ds-space-label);
+}
+
+:is(.auth-field, .profile-field) > span:first-child {
+  font-size: var(--ds-type-label);
+  line-height: 1.4;
+}
+
+:is(.auth-password-toggle, .auth-tabs a, .account-mark-all-button,
+    .account-order-filters a) {
+  min-height: var(--ds-target);
+}
+
+.auth-password-toggle {
+  min-width: var(--ds-target);
+}
+
+:is(.auth-primary-button, .profile-save-button, .admin-submit-button) {
+  min-height: var(--ds-field-height);
+}
+
+:is(.auth-primary-button, .profile-save-button):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.auth-primary-button, .profile-save-button):active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.catalog-error .store-primary-action {
+  min-height: var(--ds-target);
+}

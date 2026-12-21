@@ -267,6 +267,9 @@ function matchingProducts(searchParams) {
   const categoryId = searchParams.get("category_id");
   const isPopular = searchParams.get("is_popular");
   const name = searchParams.get("name")?.replace(/^ilike\.%|%$/g, "").toLowerCase();
+  const searchOr = searchParams.getAll("or").find((value) => value.startsWith("(name.ilike.%"));
+  const searchText = searchOr?.match(/^\(name\.ilike\.%(.*)%,description\.ilike\.%.*%\)$/)?.[1]
+    ?.replace(/\\([\\%_])/g, "$1").toLowerCase();
   const prices = searchParams.getAll("price");
   const availableOnly = searchParams.get("in_stock") === "eq.true";
   const activeOnly = searchParams.get("is_active") === "eq.true";
@@ -288,6 +291,8 @@ function matchingProducts(searchParams) {
     if (isPopular && product.is_popular !== (isPopular === "eq.true")) return false;
     if (slug && product.slug !== slug.replace("eq.", "")) return false;
     if (name && !product.name.toLowerCase().includes(name)) return false;
+    if (searchText && ![product.name, product.description].some((value) =>
+      value?.toLowerCase().includes(searchText))) return false;
     if (availableOnly && !product.in_stock) return false;
     if (activeOnly && !product.is_active) return false;
     if (activeCategoryOnly && !product.category.is_active) return false;

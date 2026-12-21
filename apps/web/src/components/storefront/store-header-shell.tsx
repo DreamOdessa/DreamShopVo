@@ -265,7 +265,8 @@ export function StoreHeaderShell() {
             aria-hidden
             width={70}
             height={40}
-            loading="eager"
+            loading="lazy"
+            fetchPriority="low"
           />
           <strong id="store-mobile-navigation-title">DreamShop</strong>
           <button

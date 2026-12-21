@@ -212,6 +212,8 @@ test("the homepage keeps its full-screen emblem and disables motion on request",
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openPublicPage(page);
   const mark = page.locator(".store-home-emblem");
+  await expect(page.locator('link[rel="preload"][imagesrcset*="small-icon.png"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="preload"][imagesrcset*="logo.png"]')).toHaveCount(1);
   const catalogLink = page.getByRole("link", { name: "До каталогу", exact: true }).first();
   expect((await mark.boundingBox())?.width).toBeGreaterThan(300);
   expect((await catalogLink.boundingBox())?.y).toBeLessThan(790);

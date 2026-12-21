@@ -50,7 +50,8 @@ test("administrator sees explicit draft-only creation", async ({ context, page }
   await authenticateAsFixtureAdmin(context);
   await page.goto("/admin/promotions");
   await expect(page.getByRole("heading", { name: "Акції та добірки" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Зберегти чернетку" })).toBeVisible();
-  await page.getByLabel("Тип акції").selectOption("bundle");
-  await expect(page.getByLabel("Товар 2")).toBeVisible();
+  const creation = page.getByRole("region", { name: "Нова акція", exact: true });
+  await expect(creation.getByRole("button", { name: "Зберегти чернетку" })).toBeVisible();
+  await creation.getByRole("combobox", { name: /Тип акції/ }).selectOption("bundle");
+  await expect(creation.getByRole("combobox", { name: /Товар 2/ })).toBeVisible();
 });

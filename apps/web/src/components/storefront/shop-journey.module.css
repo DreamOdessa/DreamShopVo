@@ -204,6 +204,12 @@
   box-shadow: var(--ds-shadow);
 }
 
+.suggestionsInline {
+  position: static;
+  margin: .1rem 0 .5rem;
+  box-shadow: none;
+}
+
 .suggestions ul { margin: 0; padding: .25rem; list-style: none; }
 
 .suggestions a {

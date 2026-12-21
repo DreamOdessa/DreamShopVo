@@ -33,7 +33,7 @@ export function CatalogToolbar({
     <form action={action} className="catalog-toolbar" method="get">
       <div className="catalog-search-field">
         <Search aria-hidden size={18} strokeWidth={1.8} />
-        <CatalogSearchInput label="Пошук товарів" initialValue={search} placeholder="Пошук за назвою" />
+        <CatalogSearchInput inline key={search} label="Пошук товарів" initialValue={search} placeholder="Пошук за назвою" />
       </div>
 
       <label className="catalog-sort-field">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { normalizeCatalogSearch } from "../../lib/catalog-filters";
 import styles from "./shop-journey.module.css";
@@ -13,15 +13,28 @@ export function CatalogSearchInput({
   id,
   placeholder,
   label,
-}: { initialValue?: string; id?: string; placeholder: string; label?: string }) {
+  inline = false,
+}: { initialValue?: string; id?: string; placeholder: string; label?: string; inline?: boolean }) {
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [query, setQuery] = useState(initialValue);
   const [focused, setFocused] = useState(false);
   const [result, setResult] = useState<{ query: string; items: Suggestion[] } | null>(null);
   const normalized = normalizeCatalogSearch(query);
   const visible = focused && result?.query === normalized && result.items.length > 0;
 
-  useEffect(() => { setQuery(initialValue); }, [initialValue]);
+  useEffect(() => {
+    // Keep input already entered while this streamed control was hydrating.
+    const input = inputRef.current;
+    if (input) {
+      setQuery(input.value);
+      setFocused(document.activeElement === input);
+    }
+    return () => {
+      if (blurTimer.current !== null) clearTimeout(blurTimer.current);
+    };
+  }, []);
   useEffect(() => {
     if (!focused || normalized.length < 2 || result?.query === normalized) return;
     const controller = new AbortController();
@@ -48,15 +61,19 @@ export function CatalogSearchInput({
     <div
       className={styles.suggestionRoot}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        if (blurTimer.current !== null) clearTimeout(blurTimer.current);
+        // Let a touch/click finish before removal can move adjacent controls.
+        blurTimer.current = setTimeout(() => setFocused(false), 140);
+      }}
+      onFocus={() => {
+        if (blurTimer.current !== null) clearTimeout(blurTimer.current);
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && visible) {
           event.stopPropagation();
+          inputRef.current?.focus();
           setFocused(false);
-          if (event.target instanceof HTMLElement) {
-            event.currentTarget.querySelector("input")?.focus();
-          }
         }
       }}
     >
@@ -66,7 +83,8 @@ export function CatalogSearchInput({
         id={id}
         name="q"
         type="search"
-        value={query}
+        defaultValue={initialValue}
+        ref={inputRef}
         maxLength={80}
         placeholder={placeholder}
         autoComplete="off"
@@ -77,7 +95,7 @@ export function CatalogSearchInput({
         }}
       />
       {visible && result ? (
-        <div className={styles.suggestions}>
+        <div className={inline ? `${styles.suggestions} ${styles.suggestionsInline}` : styles.suggestions}>
           <p id={listId} className="sr-only" role="status">Підказок: {result.items.length}</p>
           <ul aria-label="Підказки пошуку">
             {result.items.map(({ id: itemId, name, slug }) => (

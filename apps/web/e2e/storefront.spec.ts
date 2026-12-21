@@ -233,6 +233,7 @@ test("Cyrillic product links survive direct loads and navigation", async ({ page
 test("catalog search, filters, and reset work together", async ({ page }) => {
   await openPublicPage(page, "/catalog");
   await page.getByRole("searchbox", { name: "Пошук товарів" }).fill("манго");
+  await expect(page.getByRole("list", { name: "Підказки пошуку" })).toBeVisible();
   await page.locator(".catalog-filter-disclosure > summary:visible").click();
   await page.getByRole("checkbox", { name: "Тільки в наявності" }).check();
   await page.getByLabel("Ціна від").fill("175");

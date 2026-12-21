@@ -981,3 +981,8 @@
   font-size: .85rem;
   line-height: 1.45;
 }
+
+.catalog-search-field:has(ul) > svg {
+  align-self: flex-start;
+  margin-block-start: .8rem;
+}

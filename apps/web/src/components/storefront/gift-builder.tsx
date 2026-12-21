@@ -37,7 +37,7 @@ export function GiftBuilder({ entries }: { entries: Entry[] }) {
           {entries.filter((entry) => !category || entry.category === category).map(({ product }) => (
             <label key={product.id}>
               <input type="checkbox" checked={selection.includes(product.id)}
-                disabled={selection.length >= 6 && !selection.includes(product.id)}
+                disabled={!hydrated || (selection.length >= 6 && !selection.includes(product.id))}
                 onChange={(event) => setSelection((ids) => event.target.checked
                   ? ids.includes(product.id) || ids.length >= 6 ? ids : [...ids, product.id]
                   : ids.filter((id) => id !== product.id))} />
@@ -46,7 +46,7 @@ export function GiftBuilder({ entries }: { entries: Entry[] }) {
           ))}
         </div>
       </fieldset>
-      <p role="status">Вибрано {chosen.length} з 6 · {format.format(total)}.{hydrated && (available.length < chosen.length || !fits) ? " Деякі товари не поміщаються в кошику або досягнуто доступну кількість." : ""}</p>
+      <p role="status">{hydrated ? `Вибрано ${chosen.length} з 6 · ${format.format(total)}.` : "Підʼєднуємо кошик…"}{hydrated && (available.length < chosen.length || !fits) ? " Деякі товари не поміщаються в кошику або досягнуто доступну кількість." : ""}</p>
       <button className="store-primary-action" type="button" disabled={!hydrated || chosen.length < 2 || available.length !== chosen.length || !fits}
         onClick={() => {
           addItems(available.map(({ product }) => ({ product, quantity: 1 })));

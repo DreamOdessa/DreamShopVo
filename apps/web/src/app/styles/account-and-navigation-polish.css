@@ -1,0 +1,621 @@
+
+/* Shared page rhythm and account settings polish. */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(27, 130, 146, 0.28);
+  outline-offset: 3px;
+}
+
+.account-page {
+  background:
+    linear-gradient(180deg, rgba(57, 181, 194, 0.08), transparent 260px),
+    var(--color-canvas, #f4f0e6);
+}
+
+.account-content {
+  width: min(calc(100% - 2 * var(--gutter-desktop, 2rem)), 1160px);
+  padding: clamp(2.5rem, 6vw, 5.5rem) 0;
+}
+
+.account-title-row h1 {
+  color: var(--color-brand-deep, #0c3f49);
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+}
+
+.account-details {
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+  border-color: rgba(12, 63, 73, 0.16);
+}
+
+.account-details div {
+  border-color: rgba(12, 63, 73, 0.16);
+}
+
+.account-profile-section,
+.account-address-section,
+.account-notifications-section,
+.account-orders-section {
+  grid-template-columns: minmax(190px, 0.46fr) minmax(0, 1.54fr);
+  gap: clamp(2rem, 6vw, 5rem);
+}
+
+.account-section-heading h2,
+.profile-card h3 {
+  color: var(--color-brand-deep, #0c3f49);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.account-section-heading h2 {
+  font-size: 1.75rem;
+}
+
+.profile-settings {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.profile-card {
+  min-width: 0;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border: 1px solid rgba(12, 63, 73, 0.16);
+  background: rgba(255, 253, 248, 0.88);
+}
+
+.profile-card-heading {
+  display: flex;
+  margin-bottom: 1.35rem;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.profile-card-heading > span {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  place-items: center;
+  background: #dbeee8;
+  color: var(--color-brand-deep, #0c3f49);
+}
+
+.profile-card h3,
+.profile-card p {
+  margin: 0;
+}
+
+.profile-card h3 {
+  font-size: 1.45rem;
+}
+
+.profile-card p,
+.profile-field-wide small {
+  margin-top: 0.3rem;
+  color: #617779;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.profile-avatar-card {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-avatar-preview {
+  display: grid;
+  overflow: hidden;
+  width: 88px;
+  height: 88px;
+  border: 1px solid rgba(12, 63, 73, 0.18);
+  border-radius: 50%;
+  place-items: center;
+  background: #dbeee8;
+  color: var(--color-brand-deep, #0c3f49);
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 650;
+}
+
+.profile-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-file-button,
+.profile-secondary-button {
+  display: inline-flex;
+  min-height: 42px;
+  padding: 0 0.9rem;
+  border: 1px solid rgba(12, 63, 73, 0.25);
+  border-radius: var(--radius-sm, 4px);
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: transparent;
+  color: var(--color-brand-deep, #0c3f49);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.profile-file-button {
+  width: fit-content;
+  margin-top: 0.7rem;
+}
+
+.profile-file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.profile-save-button,
+.profile-secondary-button {
+  min-height: 44px;
+}
+
+.profile-compact-button {
+  white-space: nowrap;
+}
+
+.profile-avatar-card > .auth-message {
+  grid-column: 2 / -1;
+}
+
+.profile-security-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-contact-form {
+  display: grid;
+  padding-top: 1.1rem;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(220px, 1fr) auto;
+  align-items: end;
+  border-top: 1px solid rgba(12, 63, 73, 0.14);
+  gap: 0.8rem;
+}
+
+.profile-contact-status {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  color: var(--color-brand, #176b78);
+  gap: 0.55rem;
+}
+
+.profile-contact-status div {
+  display: grid;
+  min-width: 0;
+  gap: 0.16rem;
+}
+
+.profile-contact-status span {
+  color: #617779;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profile-contact-status strong {
+  overflow-wrap: anywhere;
+  color: var(--color-brand-deep, #0c3f49);
+  font-size: 0.83rem;
+}
+
+.profile-contact-status em {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 0.3rem;
+  grid-column: 2;
+  align-items: center;
+  gap: 0.25rem;
+  color: #26714d;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.profile-contact-form > .auth-message {
+  grid-column: 2 / -1;
+}
+
+.profile-code-form {
+  display: grid;
+  padding: 1rem;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  align-items: end;
+  border: 1px solid rgba(185, 96, 50, 0.28);
+  background: #fff8ef;
+  gap: 0.8rem;
+}
+
+.profile-code-form > .auth-message {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .account-profile-section,
+  .account-address-section,
+  .account-notifications-section,
+  .account-orders-section {
+    grid-template-columns: 1fr;
+    gap: 1.35rem;
+  }
+
+  .account-section-heading p {
+    max-width: 42rem;
+  }
+
+  .profile-contact-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .profile-contact-status {
+    grid-column: 1 / -1;
+  }
+
+  .admin-customer-row {
+    grid-template-columns: 42px minmax(0, 1fr) 230px 36px;
+    align-items: start;
+  }
+
+  .admin-customer-contact {
+    grid-column: 2;
+  }
+
+  .admin-customer-discount {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .admin-customer-row > .admin-row-button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .account-content {
+    width: min(calc(100% - 2 * var(--gutter-mobile, 1rem)), 1160px);
+    padding: 2rem 0 3.5rem;
+  }
+
+  .account-title-side,
+  .account-header-actions {
+    width: 100%;
+  }
+
+  .account-header-actions {
+    justify-content: flex-end;
+  }
+
+  .account-quick-links {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .account-quick-links a {
+    min-height: 46px;
+  }
+
+  .profile-card {
+    padding: 1rem;
+  }
+
+  .profile-avatar-card,
+  .profile-contact-form,
+  .profile-code-form {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-avatar-preview {
+    width: 78px;
+    height: 78px;
+  }
+
+  .profile-avatar-card > .auth-message,
+  .profile-contact-form > .auth-message,
+  .profile-code-form > .auth-message,
+  .profile-contact-status {
+    grid-column: 1;
+  }
+
+  .profile-compact-button,
+  .profile-save-button,
+  .profile-secondary-button {
+    width: 100%;
+  }
+
+  .admin-customer-row {
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .admin-customer-discount {
+    grid-column: 2;
+    grid-row: auto;
+    width: 100%;
+  }
+
+  .admin-customer-row > .admin-row-button {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .store-header-inner,
+  .store-main,
+  .store-footer-inner,
+  .store-home-hero-content,
+  .store-home-section {
+    width: min(calc(100% - (var(--gutter-mobile) * 2)), var(--content-max));
+  }
+
+  .store-header-inner {
+    grid-template-columns: 44px minmax(70px, 1fr) 96px;
+  }
+
+  .store-logo-link {
+    gap: 0.35rem;
+    font-size: 1rem;
+  }
+
+  .store-logo-icon {
+    width: 38px;
+  }
+
+  .store-header-actions {
+    gap: 0.3rem;
+  }
+
+  .store-header .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .store-account-link {
+    display: none;
+  }
+
+  .store-home-hero {
+    min-height: 68svh;
+  }
+
+  .store-home-hero-image {
+    object-position: 62% center;
+  }
+
+  .store-home-hero-shade {
+    background: rgba(238, 251, 249, 0.77);
+  }
+
+  .store-home-hero-content {
+    padding: 2.5rem 0 4.5rem;
+  }
+
+  .store-home-hero-logo {
+    width: min(300px, 78vw);
+  }
+
+  .store-home-hero-content h1 {
+    font-size: 2.15rem;
+  }
+
+  .store-home-hero-content > span {
+    max-width: 340px;
+    font-size: 0.95rem;
+  }
+
+  .store-home-section-heading {
+    align-items: flex-end;
+  }
+
+  .store-home-section-heading h2 {
+    font-size: 1.55rem;
+  }
+
+  .store-home-section-heading > a {
+    max-width: 120px;
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .catalog-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-progress {
+    margin-bottom: 1.5rem;
+  }
+
+  .checkout-progress li > a,
+  .checkout-progress li > span {
+    gap: 0.35rem;
+  }
+
+  .checkout-progress li > a > span,
+  .checkout-progress li > span > span {
+    width: 29px;
+    height: 29px;
+  }
+
+  .checkout-progress li:not(:last-child)::after {
+    top: 14px;
+    left: 33px;
+  }
+
+  .checkout-progress strong {
+    overflow: hidden;
+    font-size: 0.66rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .catalog-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .catalog-availability-field {
+    grid-column: 1 / -1;
+  }
+
+  .catalog-price-field {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .catalog-price-field input {
+    width: 100%;
+  }
+
+  .catalog-search-button,
+  .catalog-reset-button {
+    width: 100%;
+  }
+
+  .catalog-reset-button {
+    grid-column: auto;
+    justify-self: stretch;
+  }
+
+  .category-card-grid,
+  .product-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-category-products {
+    padding: 2rem 0.65rem;
+  }
+
+  .home-category-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .home-category-row > .category-card {
+    min-height: 240px;
+  }
+
+  .category-card-media {
+    aspect-ratio: 1.8 / 1;
+  }
+
+  .product-card-copy {
+    min-height: 138px;
+  }
+
+  .catalog-section {
+    margin-top: 2.5rem;
+  }
+
+  .catalog-category-cover {
+    aspect-ratio: 1.5 / 1;
+  }
+
+  .product-gallery-thumbnails button {
+    width: 62px;
+    height: 62px;
+  }
+
+  .product-detail-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .product-purchase-controls {
+    grid-template-columns: 116px minmax(0, 1fr);
+  }
+
+  .product-detail-actions .wishlist-button {
+    width: 100%;
+  }
+
+  .cart-layout,
+  .checkout-layout,
+  .order-layout {
+    gap: 1.25rem;
+  }
+
+  .cart-item {
+    grid-template-columns: 68px minmax(0, 1fr) 38px;
+  }
+
+  .cart-item-media {
+    width: 68px;
+  }
+
+  .cart-item-total {
+    align-self: end;
+    font-size: 0.76rem;
+  }
+
+  .cart-remove {
+    width: 38px;
+    height: 38px;
+  }
+
+  .checkout-section,
+  .cart-summary,
+  .order-details {
+    padding: 1rem;
+  }
+
+  .checkout-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-field-wide,
+  .checkout-check {
+    grid-column: auto;
+  }
+
+  .order-confirmation {
+    padding: 1.5rem 0.5rem;
+  }
+
+  .order-confirmation h1 {
+    font-size: 1.55rem;
+  }
+
+  .order-item {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .order-item-media {
+    width: 56px;
+    grid-row: 1 / 3;
+  }
+
+  .order-item > b {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-home-hero-image,
+  .store-home-hero-content {
+    animation: none;
+  }
+
+  .store-home-primary-action,
+  .store-menu-overlay,
+  .store-mobile-nav {
+    transition: none;
+  }
+}

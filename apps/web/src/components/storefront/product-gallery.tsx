@@ -14,9 +14,10 @@ type GalleryImage = {
 type ProductGalleryProps = {
   images: GalleryImage[];
   productName: string;
+  productSlug?: string;
 };
 
-export function ProductGallery({ images, productName }: ProductGalleryProps) {
+export function ProductGallery({ images, productName, productSlug }: ProductGalleryProps) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const dialog = useRef<HTMLDialogElement>(null);
@@ -131,6 +132,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
     <div className="product-gallery">
       <div
         className={`product-gallery-main ${styles.galleryTouch}`}
+        data-product-hero={productSlug}
         onKeyDown={onKeyDown}
         {...touchHandlers}
       >

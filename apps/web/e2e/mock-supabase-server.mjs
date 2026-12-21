@@ -347,7 +347,11 @@ const mockSupabase = createServer(async (request, response) => {
 
       return true;
     });
-    sendJson(response, rows);
+    const includeProducts = url.searchParams.get("select")?.includes("showcase_products:");
+    sendJson(response, includeProducts ? rows.map((row) => ({
+      ...row,
+      showcase_products: products.filter((product) => product.category_id === row.id && product.is_active).slice(0, 4),
+    })) : rows);
     return;
   }
 

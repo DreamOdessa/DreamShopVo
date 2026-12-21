@@ -74,3 +74,40 @@ test("an admin can save approved homepage copy", async ({ context, page }) => {
   await page.getByRole("button", { name: "Зберегти оформлення" }).click();
   await expect(page.getByRole("status").getByText("Оформлення головної збережено.")).toBeVisible();
 });
+
+
+test("catalog navigation uses the photo transition only when supported and allowed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (document.documentElement?.classList.contains("dreamshop-product-transition")) {
+        sessionStorage.setItem("seen-photo-transition", "1");
+      }
+    });
+    observer.observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/catalog?q=манго");
+  const supported = await page.evaluate(() => typeof document.startViewTransition === "function");
+  const link = page.getByRole("link", { name: "Мангові чипси", exact: true });
+  await expect(link).toHaveAttribute("data-transition-ready", "true");
+  await link.click();
+  await expect(page.getByRole("heading", { name: "Мангові чипси", level: 1 })).toBeVisible();
+  if (supported) await expect.poll(() => page.evaluate(() => sessionStorage.getItem("seen-photo-transition"))).toBe("1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => sessionStorage.removeItem("seen-photo-transition"));
+  await page.goto("/catalog?q=манго");
+  await link.click();
+  await expect(page.getByRole("heading", { name: "Мангові чипси", level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("seen-photo-transition"))).toBeNull();
+});
+
+test("a catalog card can add the selected number of items without opening the detail", async ({ page }) => {
+  await page.goto("/catalog?q=манго");
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Мангові чипси" }) });
+  const more = card.getByRole("button", { name: "Збільшити кількість: Мангові чипси" });
+  await expect(more).toBeEnabled();
+  await more.click();
+  await card.getByRole("button", { name: "Додати: Мангові чипси" }).click();
+  await page.goto("/cart");
+  await expect(page.getByRole("spinbutton").first()).toHaveValue("2");
+});

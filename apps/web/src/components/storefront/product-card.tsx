@@ -1,7 +1,7 @@
 import { firstProductPhoto } from "../../lib/product-media";
 import { PackageOpen } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { ProductCardLink } from "./product-card-link";
 
 import type { CatalogProduct } from "../../lib/catalog";
 import { publicMediaUrl } from "../../lib/media-url";
@@ -73,7 +73,7 @@ export function ProductCard({
         </div>
 
         <h2 className="product-card-title">
-          <Link href={`/product/${product.slug}`}>{product.name}</Link>
+          <ProductCardLink slug={product.slug} name={product.name} />
         </h2>
 
         <div className="product-card-price-row">

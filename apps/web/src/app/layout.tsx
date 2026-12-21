@@ -8,6 +8,11 @@ import { getCanonicalSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
 import "./globals.css";
+import "./styles/auth-account-base.css";
+import "./styles/admin-core.css";
+import "./styles/store-core.css";
+import "./styles/account-and-navigation-polish.css";
+import "./styles/editorial-theme.css";
 import "./styles/home-reference.css";
 import "./styles/foundation.css";
 import "./styles/storefront.css";

@@ -138,6 +138,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             url: publicMediaUrl(image.objectKey),
           }))}
           productName={product.name}
+          productSlug={product.slug}
         />
 
         <section className="product-detail-copy" aria-labelledby="product-title">

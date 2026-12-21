@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, Suspense, type ReactNode } from "react";
 
-import { getCatalogCategories, getStorefrontHomeCatalog } from "../../lib/catalog";
+import { getStorefrontHomeCatalog } from "../../lib/catalog";
 import { getHomeAppearance } from "../../lib/home-appearance";
 import type { HomeAppearance, HomeSection } from "../../lib/home-appearance-model";
 
@@ -13,7 +13,12 @@ import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
 import styles from "./shop-journey.module.css";
 
+function loadHomeCatalog() {
+  return Promise.allSettled([getStorefrontHomeCatalog()] as const);
+}
+
 export async function StoreHome() {
+  const catalog = loadHomeCatalog();
   const appearance = await getHomeAppearance();
   return (
     <main className="store-home">
@@ -57,17 +62,17 @@ export async function StoreHome() {
           </div>
         }
       >
-        <StoreHomeCatalog appearance={appearance} />
+        <StoreHomeCatalog appearance={appearance} catalog={catalog} />
       </Suspense>
     </main>
   );
 }
 
-async function StoreHomeCatalog({ appearance }: { appearance: HomeAppearance }) {
-  const [home, categoriesResult] = await Promise.allSettled([
-    getStorefrontHomeCatalog(),
-    getCatalogCategories(),
-  ]);
+async function StoreHomeCatalog({ appearance, catalog }: {
+  appearance: HomeAppearance;
+  catalog: ReturnType<typeof loadHomeCatalog>;
+}) {
+  const [home] = await catalog;
   if (home.status === "rejected") {
     console.error("DreamShop homepage catalog unavailable", home.reason);
     return (
@@ -77,9 +82,7 @@ async function StoreHomeCatalog({ appearance }: { appearance: HomeAppearance }) 
       </HomeAnchorTarget>
     );
   }
-  const homeCatalog = home.value;
-  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
-  const { popularProducts, showcaseCategories } = homeCatalog;
+  const { catalogCategories: categories, popularProducts, showcaseCategories } = home.value;
   const sections: Record<HomeSection, ReactNode> = {
     quick: <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
         <div>

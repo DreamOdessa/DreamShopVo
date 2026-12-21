@@ -990,3 +990,23 @@
   align-self: flex-start;
   margin-block-start: .8rem;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html.dreamshop-product-transition::view-transition-group(dreamshop-catalog-photo) {
+    animation-duration: 250ms;
+    animation-timing-function: cubic-bezier(.21, .72, .31, 1);
+  }
+
+  html.dreamshop-product-transition::view-transition-old(root),
+  html.dreamshop-product-transition::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+
+  .product-gallery-thumbnails button {
+    transition: transform 180ms ease, border-color 180ms ease;
+  }
+
+  .product-gallery-thumbnails button[aria-pressed="true"] {
+    transform: translateY(-2px);
+  }
+}

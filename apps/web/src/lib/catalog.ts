@@ -214,6 +214,7 @@ function sortedProductQuery<T>(query: T, sort: CatalogSort) {
 }
 
 export type StorefrontHomeCatalog = {
+  catalogCategories: CatalogCategory[];
   popularProducts: CatalogProduct[];
   showcaseCategories: Array<{
     category: CatalogCategory;
@@ -223,51 +224,19 @@ export type StorefrontHomeCatalog = {
 
 const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
   const supabase = createPublicClient();
-  // Start the independent popular-products read alongside the showcase reads.
-  const [categoryProductResults, popularData] = await Promise.all([
-    (async () => {
-      const { data: categoryData, error: categoryError } = await supabase
-        .from("categories")
-        .select(
-          "id,name,slug,description,media:category_media(object_key,alt_text,kind,mime_type)",
-        )
-        .eq("is_active", true)
-        .eq("show_in_showcase", true)
-        .order("sort_order")
-        .order("name")
-        .limit(8);
-
-      if (categoryError) {
-        throw new Error("Unable to load storefront showcase categories.");
-      }
-
-      const categories = (categoryData ?? []).map(mapCategory);
-      return Promise.all(
-        categories.map(async (category) => {
-          let query = supabase
-            .from("products")
-            .select(catalogProductPageSelection)
-            .eq("category_id", category.id)
-            .eq("is_active", true)
-            .eq("category.is_active", true)
-            .limit(4);
-
-          query = sortedProductQuery(query, "featured");
-          const { data, error } = await query;
-
-          if (error) {
-            throw new Error("Unable to load storefront showcase products.");
-          }
-
-          return {
-            category,
-            products: (data ?? [])
-              .map(mapProduct)
-              .filter((product): product is CatalogProduct => Boolean(product)),
-          };
-        }),
-      );
-    })(),
+  // A single category read serves quick navigation and embeds up to four products per category.
+  const [categoryResult, popularData] = await Promise.all([
+    supabase.from("categories")
+      .select(
+        "id,name,slug,description,show_in_showcase,media:category_media(object_key,alt_text,kind,mime_type),showcase_products:products!products_category_id_fkey(id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,media:product_media(object_key,alt_text,sort_order))",
+      )
+      .eq("is_active", true)
+      .eq("showcase_products.is_active", true)
+      .order("sort_order")
+      .order("name")
+      .order("sort_order", { referencedTable: "showcase_products" })
+      .order("created_at", { referencedTable: "showcase_products", ascending: false })
+      .limit(4, { referencedTable: "showcase_products" }),
     (async () => {
       let popularQuery = supabase
         .from("products")
@@ -287,15 +256,26 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
     })(),
   ]);
 
+  if (categoryResult.error) throw new Error("Unable to load storefront categories.");
+  const categories = categoryResult.data ?? [];
   return {
+    catalogCategories: categories.map(mapCategory),
     popularProducts: (popularData ?? [])
       .map(mapProduct)
       .filter((product): product is CatalogProduct => Boolean(product)),
-    showcaseCategories: categoryProductResults.filter(
-      ({ products }) => products.length > 0,
-    ),
+    showcaseCategories: categories
+      .filter(({ show_in_showcase }) => show_in_showcase)
+      .slice(0, 8)
+      .map((row) => ({
+        category: mapCategory(row),
+        products: (row.showcase_products ?? []).map((product) => mapProduct({
+          ...product,
+          category: { id: row.id, name: row.name, slug: row.slug, is_active: true },
+        })).filter((product): product is CatalogProduct => Boolean(product)),
+      }))
+      .filter(({ products }) => products.length > 0),
   } satisfies StorefrontHomeCatalog;
-}, ["storefront-home-catalog"], {
+}, ["storefront-home-catalog-embedded"], {
   revalidate: 300,
   tags: [CATALOG_CACHE_TAG],
 });

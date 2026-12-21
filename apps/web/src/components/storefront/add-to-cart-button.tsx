@@ -93,7 +93,7 @@ export function AddToCartButton({
       className={compact ? "product-card-cart" : "store-primary-action"}
       disabled={!hydrated || availableQuantity === 0}
       onClick={() => {
-        if (compact) {
+        if (compact && selectedQuantity === 1) {
           const result = addItem(product);
           setState(result === "unavailable" ? "idle" : result);
           return;
@@ -115,7 +115,25 @@ export function AddToCartButton({
     </button>
   );
 
-  if (compact) return button;
+  if (compact) return (
+    <div className={styles.compactPurchase}>
+      <div className={styles.compactQuantity} role="group" aria-label={`Кількість: ${product.name}`}
+        style={!product.inStock ? { visibility: "hidden" } : undefined}>
+        <button type="button" aria-label={`Зменшити кількість: ${product.name}`}
+          disabled={!hydrated || selectedQuantity <= 1}
+          onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}>
+          <Minus aria-hidden size={14} />
+        </button>
+        <output aria-live="polite">{selectedQuantity}</output>
+        <button type="button" aria-label={`Збільшити кількість: ${product.name}`}
+          disabled={!hydrated || selectedQuantity >= availableQuantity}
+          onClick={() => setQuantity(Math.min(availableQuantity, selectedQuantity + 1))}>
+          <Plus aria-hidden size={14} />
+        </button>
+      </div>
+      {button}
+    </div>
+  );
 
   return (
     <div className="product-purchase-controls" ref={inline}>

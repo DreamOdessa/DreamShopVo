@@ -14,6 +14,7 @@ import { ProductCardPhotos } from "./product-card-photos";
 
 type ProductCardProps = {
   eager?: boolean;
+  presentation?: "standard" | "bar";
   product: CatalogProduct;
   returnPath?: string;
   wishlisted?: boolean;
@@ -21,6 +22,7 @@ type ProductCardProps = {
 
 export async function ProductCard({
   eager = false,
+  presentation = "standard",
   product,
   returnPath = "/catalog",
   wishlisted = false,
@@ -28,8 +30,20 @@ export async function ProductCard({
   const { percent } = await getAccountPricing();
   const mainImage = firstProductPhoto(product.images, ({ sortOrder }) => sortOrder);
 
+  const title = (
+    <>
+      <div className="product-card-meta">
+        <span>{product.category.name}</span>
+        {product.weight ? <span>{product.weight}</span> : null}
+      </div>
+      <h2 className="product-card-title">
+        <ProductCardLink slug={product.slug} name={product.name} />
+      </h2>
+    </>
+  );
+
   return (
-    <article className="product-card">
+    <article className={presentation === "bar" ? "product-card product-card--bar" : "product-card"}>
       <WishlistButton
         compact
         productId={product.id}
@@ -61,18 +75,11 @@ export async function ProductCard({
         {product.organic ? (
           <span className="product-card-badge">Органічний</span>
         ) : null}
+        {presentation === "bar" ? <div className="product-card-bar-title">{title}</div> : null}
       </div>
 
       <div className="product-card-copy">
-        <div className="product-card-meta">
-          <span>{product.category.name}</span>
-          {product.weight ? <span>{product.weight}</span> : null}
-        </div>
-
-        <h2 className="product-card-title">
-          <ProductCardLink slug={product.slug} name={product.name} />
-        </h2>
-
+        {presentation === "standard" ? title : null}
         <div className="product-card-price-row">
           <ProductPrice price={product.price} originalPrice={product.originalPrice}
               percent={percent} excluded={product.excludeFromDiscounts} />

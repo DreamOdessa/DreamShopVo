@@ -207,3 +207,168 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* The popular selection reads like a cocktail menu, without changing catalog cards. */
+.popularProducts :global(.product-card) {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #a6c7c5;
+  border-radius: .5rem;
+  background: #e2f1ef;
+  color: #12434b;
+  box-shadow: 0 2px 6px rgb(15 57 62 / 5%);
+  transform: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.popularProducts :global(.product-card):hover,
+.popularProducts :global(.product-card):focus-within {
+  border-color: #83aaa4;
+  box-shadow: 0 5px 18px rgb(15 57 62 / 9%);
+  transform: none;
+}
+
+.popularProducts :global(.product-card-media) {
+  overflow: hidden;
+  flex: none;
+  aspect-ratio: 1;
+  border: 0;
+  border-bottom: 1px solid #a6c7c5;
+  border-radius: 0;
+  isolation: isolate;
+  background: #d4e9e7;
+}
+
+.popularProducts :global(.product-card-media) img {
+  padding: 0;
+  object-fit: cover;
+  object-position: center;
+  transform: none;
+  transition: transform 350ms cubic-bezier(.2,.7,.2,1);
+}
+
+.popularProducts :global(.product-card-copy) {
+  padding: clamp(.75rem, 2vw, 1rem);
+  background: #e2f1ef;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .popularProducts :global(.product-card):hover :global(.product-card-media) img {
+    transform: scale(1.045);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popularProducts :global(.product-card),
+  .popularProducts :global(.product-card-media) img {
+    transition: none;
+  }
+}
+
+
+.popularProducts :global(.product-card-media)::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(0deg, #d9eeec 0%, rgb(217 238 236 / 95%) 20%, rgb(217 238 236 / 45%) 48%, transparent 72%);
+  content: "";
+  pointer-events: none;
+}
+
+.popularProducts :global(.product-card-bar-title) {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  display: grid;
+  gap: .3rem;
+  padding: clamp(.65rem, 2vw, 1.1rem);
+  pointer-events: none;
+}
+
+.popularProducts :global(.product-card-meta) {
+  justify-content: flex-start;
+  gap: .45rem;
+  min-height: 0;
+  color: #286569;
+  font-size: .6rem;
+  letter-spacing: .105em;
+}
+.popularProducts :global(.product-card-meta) span + span { color: #245d62; white-space: nowrap; }
+
+.popularProducts :global(.product-card-title) {
+  min-height: 0;
+  margin: 0;
+  font-size: clamp(1.18rem, 3.2vw, 2.85rem);
+  line-height: .99;
+  text-wrap: balance;
+}
+
+.popularProducts :global(.product-card-title) a {
+  width: fit-content;
+  color: #12434b;
+  text-decoration-color: #286569;
+  pointer-events: auto;
+}
+
+.popularProducts :global(.product-card-media) [role="group"] {
+  top: .45rem;
+  bottom: auto;
+  left: .45rem;
+  right: auto;
+  margin: 0;
+  border-color: #a0bfbc;
+  background: #f4fbf9;
+  color: #12434b;
+}
+
+.popularProducts :global(.product-card-media):has(:global(.product-card-badge)) [role="group"] { top: 2.2rem; }
+.popularProducts :global(.product-card-badge) { z-index: 2; top: .45rem; left: .45rem; }
+.popularProducts :global(.wishlist-form-compact) { top: .45rem; right: .45rem; }
+.popularProducts :global(.wishlist-form-compact) button {
+  border-radius: 50%;
+  border-color: #adcac6;
+  background: #e2f1ef;
+  color: #12434b;
+}
+.popularProducts :global(.wishlist-form-compact) button:is(:hover, :global(.is-active)) { color: #12434b; background: #c9e4df; }
+
+.popularProducts :global(.product-card-price-row) { margin-top: 0; gap: .35rem .6rem; }
+.popularProducts :global(.product-card-price-row) strong { color: #12434b; font-size: clamp(.98rem, 2.5vw, 1.28rem); }
+.popularProducts :global(.product-card-price-row) del { color: #506b6a; }
+.popularProducts :global(.product-card-price-row) > span { color: #12434b; }
+.popularProducts :global(.product-card-copy) [role="group"] { color: #12434b; }
+.popularProducts :global(.product-card-copy) [role="group"] button { background: #f4fbf9; color: #12434b; border-color: #92b7b4; }
+.popularProducts :global(.product-card-cart) {
+  background: transparent;
+  border-color: #4c8488;
+  border-radius: .25rem;
+  color: #12434b;
+}
+.popularProducts :global(.product-card-cart):hover:not(:disabled) { background: #175963; color: #fff; transform: none; }
+.popularProducts :global(.product-card) :is(a, button):focus-visible { outline: 2px solid #286569; outline-offset: 2px; }
+.popularProducts :global(.catalog-image-fallback) { background: #d4e9e7; color: #12434b; }
+.popularProducts :global(.catalog-image-fallback) svg { color: #286569; }
+
+@media (min-width: 920px) {
+  .popularProducts :global(.product-card-copy) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}
+
+@media (max-width: 600px) and (pointer: coarse) {
+  .popularProducts :global(.product-card-media) [role="group"] {
+    gap: .05rem;
+    background: rgb(244 251 249 / 88%);
+    font-size: .64rem;
+  }
+
+  .popularProducts :global(.product-card-media) [role="group"] button {
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+  }
+
+  .popularProducts :global(.product-card-media) [role="group"] button svg {
+    width: 13px;
+    height: 13px;
+  }
+}

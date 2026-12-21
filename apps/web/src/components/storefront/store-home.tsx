@@ -94,7 +94,7 @@ async function StoreHomeCatalog({ appearance, catalog }: {
           <p className="store-home-empty">Категорії незабаром з&apos;являться.</p>
         </section>
       ),
-    popular: <HomeAnchorTarget className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
+    popular: <HomeAnchorTarget className={`store-home-products ${styles.popularProducts}`} id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
           <div className="store-home-section-heading">
             <div>
@@ -112,6 +112,7 @@ async function StoreHomeCatalog({ appearance, catalog }: {
                 <ProductCard
                   key={product.id}
                   product={product}
+                  presentation="bar"
                   returnPath="/"
                   wishlisted={false}
                 />

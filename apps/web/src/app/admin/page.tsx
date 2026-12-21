@@ -20,6 +20,7 @@ import { AdminProductBulkForm, QuickPriceForm } from "./admin-product-operations
 import { AdminNavigation } from "./admin-navigation";
 import { CatalogFilters } from "./catalog-filters";
 import { catalogEditorHref } from "./catalog-navigation";
+import { CatalogReturnAnchor } from "./catalog-return-anchor";
 import styles from "./catalog-workspace.module.css";
 import { CategoryForm } from "./category-form";
 import { ProductForm } from "./product-form";
@@ -312,6 +313,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <AdminNavigation active="catalog" />
 
         <div className="admin-content">
+          <CatalogReturnAnchor />
           <header className="admin-page-heading">
             <div>
               <p>Керування магазином</p>

@@ -104,7 +104,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           <span>Адмін-панель</span>
           <strong>Каталог</strong>
         </div>
-        <Link className="icon-button" href={catalogHref} title="До каталогу">
+        <Link className="icon-button" href={catalogHref} scroll={false} title="До каталогу">
           <ArrowLeft aria-hidden size={20} strokeWidth={1.8} />
           <span className="sr-only">До каталогу</span>
         </Link>

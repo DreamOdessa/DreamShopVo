@@ -249,16 +249,17 @@ test("catalog search, filters, and reset work together", async ({ page }) => {
 });
 
 test("catalog empty search and stock filters can be cleared", async ({ page }) => {
+  const results = page.getByRole("region", { name: "Результати пошуку", exact: true });
   const unknown = "неіснуючий товар";
   await openPublicPage(page, `/catalog?${new URLSearchParams({ q: unknown })}`);
-  await expect(page.getByText(/товарів не знайдено/)).toBeVisible();
+  await expect(results.getByText(/товарів не знайдено/)).toBeVisible();
   await expect(page.locator(".product-card")).toHaveCount(0);
 
   const unavailable = "полуничні";
   await openPublicPage(page, `/catalog?${new URLSearchParams({ q: unavailable, available: "1" })}`);
-  await expect(page.getByText(/товарів не знайдено/)).toBeVisible();
+  await expect(results.getByText(/товарів не знайдено/)).toBeVisible();
   await expect(page.locator(".product-card")).toHaveCount(0);
-  await page.getByRole("link", { name: "Скинути фільтри" }).click();
+  await results.getByRole("link", { name: "Скинути фільтри", exact: true }).click();
   await expect(page.getByRole("link", { name: "Полуничні чипси", exact: true })).toBeVisible();
 });
 

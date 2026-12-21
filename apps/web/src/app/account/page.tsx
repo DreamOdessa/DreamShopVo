@@ -10,6 +10,7 @@ import {
   LogOut,
   MapPin,
   PackageOpen,
+  RotateCcw,
   ShoppingBag,
   ShieldCheck,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import {
   type OrderStatus,
 } from "../../lib/orders";
 import { createClient } from "../../lib/supabase/server";
+import { isFutureJwtError } from "../../lib/supabase/fetch";
 import { isTelegramAuthEmail } from "../../lib/auth/telegram";
 
 import {
@@ -169,6 +171,27 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       code: initialProfileResult.error.code,
       message: initialProfileResult.error.message,
     });
+
+    if (isFutureJwtError(initialProfileResult.error)) {
+      const retryPath = orderFilterValue === "active" || orderFilterValue === "closed"
+        ? `/account?orders=${orderFilterValue}`
+        : "/account";
+      return (
+        <main className="session-error-page">
+          <section aria-labelledby="session-error-title" className="session-error-content">
+            <p>Мій акаунт</p>
+            <h1 id="session-error-title">Акаунт ще завантажується</h1>
+            <span>Підтвердження сеансу триває довше, ніж зазвичай. Зачекайте кілька секунд і оновіть сторінку. Входити знову не потрібно.</span>
+            <div className="session-error-actions">
+              <a href={retryPath}>
+                <RotateCcw aria-hidden size={18} strokeWidth={1.8} />
+                Оновити сторінку
+              </a>
+            </div>
+          </section>
+        </main>
+      );
+    }
 
     throw new Error("Unable to load the authenticated account.");
   }

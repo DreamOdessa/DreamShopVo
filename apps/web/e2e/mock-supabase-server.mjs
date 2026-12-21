@@ -294,6 +294,8 @@ function hasBearerToken(request) {
   return Boolean(authorization?.startsWith("Bearer ") && authorization.split(".").length === 3);
 }
 
+let accountClockFailures = 0;
+
 const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
 
@@ -362,6 +364,14 @@ const mockSupabase = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/rest/v1/profiles") {
+    const clockMode = process.env.MOCK_ACCOUNT_CLOCK_MODE;
+    if (url.searchParams.get("select")?.includes("contact_phone,avatar_url,discount_percent,role") &&
+        (clockMode === "persistent" || (clockMode === "once" && accountClockFailures === 0))) {
+      accountClockFailures += 1;
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end(JSON.stringify({ code: "PGRST303", message: "JWT issued at future" }));
+      return;
+    }
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
     const rows = exactId
       ? [profile, customerProfile].filter((item) => item.id === exactId)

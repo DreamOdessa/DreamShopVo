@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Search } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, Suspense, type ReactNode } from "react";
@@ -7,7 +7,6 @@ import { getStorefrontHomeCatalog } from "../../lib/catalog";
 import { getHomeAppearance } from "../../lib/home-appearance";
 import type { HomeAppearance, HomeSection } from "../../lib/home-appearance-model";
 
-import { CatalogSearchInput } from "./catalog-search-input";
 import { HomeAnchorTarget } from "./home-anchor-target";
 import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
@@ -88,13 +87,8 @@ async function StoreHomeCatalog({ appearance, catalog }: {
     quick: <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
         <div>
           <h2 id="quick-catalog-title">Знайдіть свій смак</h2>
-          <p>Оберіть категорію або знайдіть товар за назвою.</p>
+          <p>Оберіть категорію. Пошук за назвою є вгорі.</p>
         </div>
-        <form action="/catalog" role="search" aria-label="Пошук на головній" className={styles.quickSearch}>
-          <label htmlFor="home-catalog-query" className="sr-only">Назва товару</label>
-          <CatalogSearchInput id="home-catalog-query" placeholder="Наприклад, манго" />
-          <button type="submit" aria-label="Шукати в каталозі"><Search aria-hidden size={20} /></button>
-        </form>
         {categories.length > 0 ? (
           <nav aria-label="Швидкий вибір категорії" className={styles.categoryLinks}>
             {categories.map(({ id, name, slug }) => (

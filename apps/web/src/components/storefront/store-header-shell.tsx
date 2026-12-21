@@ -2,6 +2,8 @@
 
 import {
   ArrowUp,
+  BriefcaseBusiness,
+  BookOpen,
   CircleUserRound,
   Heart,
   Home,
@@ -12,10 +14,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { useWishlist } from "./wishlist-provider";
 import { CartLink } from "./cart-link";
+import { HeaderSearch } from "./header-search";
 
 export function StoreHeaderShell() {
   const pathname = usePathname();
@@ -138,7 +141,7 @@ export function StoreHeaderShell() {
 
   return (
     <>
-      <header className="store-header">
+      <header className="store-header store-header-with-search">
         <div className="store-header-inner">
           <button
             aria-controls="store-mobile-navigation"
@@ -185,9 +188,18 @@ export function StoreHeaderShell() {
             >
               Каталог
             </Link>
+            <Link aria-current={pathname.startsWith("/recipes") ? "page" : undefined} href="/recipes">
+              Рецепти та ідеї подачі
+            </Link>
+            <Link aria-current={pathname === "/wholesale" ? "page" : undefined} href="/wholesale">
+              Для бізнесу
+            </Link>
           </nav>
 
           <div className="store-header-actions">
+            <Suspense fallback={<span className="header-search-placeholder" aria-hidden />}>
+              <HeaderSearch />
+            </Suspense>
             <Link
               aria-label={
                 currentWishlistCount
@@ -295,6 +307,14 @@ export function StoreHeaderShell() {
         >
           <LayoutGrid aria-hidden size={19} />
           Каталог
+        </Link>
+        <Link href="/recipes" aria-current={pathname.startsWith("/recipes") ? "page" : undefined} onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
+          <BookOpen aria-hidden size={19} />
+          Рецепти та ідеї подачі
+        </Link>
+        <Link href="/wholesale" aria-current={pathname === "/wholesale" ? "page" : undefined} onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
+          <BriefcaseBusiness aria-hidden size={19} />
+          Для бізнесу
         </Link>
         <Link href="/wishlist" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
           <Heart aria-hidden size={19} />

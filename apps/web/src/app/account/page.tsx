@@ -100,7 +100,17 @@ const notificationDateFormatter = new Intl.DateTimeFormat("uk-UA", {
   timeZone: "Europe/Kyiv",
 });
 
-export default async function AccountPage() {
+const orderHistoryFilters = [
+  { value: "all", label: "Усі" },
+  { value: "active", label: "Активні" },
+  { value: "closed", label: "Завершені" },
+] as const;
+
+type AccountPageProps = {
+  searchParams: Promise<{ orders?: string | string[] }>;
+};
+
+export default async function AccountPage({ searchParams }: AccountPageProps) {
   const supabase = await createClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
@@ -109,6 +119,11 @@ export default async function AccountPage() {
   if (claimsError || !userId) {
     redirect("/auth?next=/account");
   }
+
+  const { orders: orderFilterValue } = await searchParams;
+  const orderFilter = orderFilterValue === "active" || orderFilterValue === "closed"
+    ? orderFilterValue
+    : "all";
 
   const [
     initialProfileResult,
@@ -128,6 +143,7 @@ export default async function AccountPage() {
       .select(
         "id,order_number,status,total,discount_amount,created_at,items:order_items(id,product_name,quantity)",
       )
+      .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(20),
     supabase
@@ -205,6 +221,11 @@ export default async function AccountPage() {
   const orders = (ordersResult.error ? [] : (ordersResult.data ?? []))
     .filter((order) => isOrderStatus(order.status))
     .map((order) => order);
+  const displayedOrders = orders.filter(({ status }) => {
+    if (orderFilter === "all") return true;
+    const closed = status === "delivered" || status === "cancelled";
+    return orderFilter === "closed" ? closed : !closed;
+  });
   const notifications = (notificationsResult.error
     ? []
     : (notificationsResult.data ?? [])) as AccountNotification[];
@@ -485,8 +506,21 @@ export default async function AccountPage() {
       >
         <div className="account-section-heading">
           <h2 id="orders-title">Мої замовлення</h2>
-          <p>Останні замовлення та їх поточний статус.</p>
+          <p>До 20 останніх замовлень та їх поточний статус.</p>
         </div>
+        {orders.length ? (
+          <nav className="account-order-filters" aria-label="Фільтри історії замовлень">
+            {orderHistoryFilters.map(({ value, label }) => (
+              <Link
+                aria-current={value === orderFilter ? "true" : undefined}
+                href={value === "all" ? "/account#orders" : `/account?orders=${value}#orders`}
+                key={value}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div className="account-orders-list">
           {ordersResult.error ? (
             <div className="account-orders-empty account-section-error">
@@ -494,8 +528,8 @@ export default async function AccountPage() {
               <p>Не вдалося завантажити історію замовлень.</p>
               <Link href="/account#orders">Повторити</Link>
             </div>
-          ) : orders.length ? (
-            orders.map((order) => (
+          ) : displayedOrders.length ? (
+            displayedOrders.map((order) => (
               <article className="account-order-row" key={order.id}>
                 <div>
                   <strong>Замовлення №{order.order_number}</strong>
@@ -541,6 +575,11 @@ export default async function AccountPage() {
                 </Link>
               </article>
             ))
+          ) : orders.length ? (
+            <div className="account-orders-empty">
+              <p>Немає замовлень у цій групі.</p>
+              <Link href="/account#orders">Показати всі замовлення</Link>
+            </div>
           ) : (
             <div className="account-orders-empty">
               <PackageOpen aria-hidden size={26} strokeWidth={1.5} />

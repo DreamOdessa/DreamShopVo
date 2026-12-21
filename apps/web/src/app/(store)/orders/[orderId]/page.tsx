@@ -14,6 +14,7 @@ import {
   type OrderStatus,
 } from "../../../../lib/orders";
 import { CancelOrderForm } from "./cancel-order-form";
+import { OrderTracking } from "./order-tracking";
 import { RepeatOrderButton } from "../../../../components/storefront/repeat-order-button";
 import { CheckoutProgress } from "../../../../components/storefront/checkout-progress";
 
@@ -62,7 +63,8 @@ export default async function OrderPage({ params }: OrderPageProps) {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
 
-  if (!claimsData?.claims?.sub) {
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
     redirect(`/auth?next=${encodeURIComponent(`/orders/${orderId}`)}`);
   }
 
@@ -72,6 +74,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
       "id,order_number,status,subtotal,discount_amount,delivery_amount,total,customer_first_name,customer_last_name,delivery_city,delivery_method,delivery_details,payment_method,tracking_number,items:order_items(id,product_name,product_slug,product_image_object_key,unit_price,quantity,product:products!order_items_product_id_fkey(id,name,slug,price,in_stock,stock_quantity,is_active,media:product_media(object_key,sort_order)))",
     )
     .eq("id", orderId)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error || !data) {
@@ -217,12 +220,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
               </dd>
             </div>
             {order.tracking_number ? (
-              <div>
-                <dt>ТТН Нової пошти</dt>
-                <dd className="order-tracking-number">
-                  {order.tracking_number}
-                </dd>
-              </div>
+              <OrderTracking number={order.tracking_number} />
             ) : null}
             <div>
               <dt>Товари</dt>

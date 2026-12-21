@@ -1,0 +1,30 @@
+.tracking {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.actions > :is(button, a) {
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.actions > button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}

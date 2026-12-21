@@ -9,6 +9,8 @@ const viewports = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "tablet", width: 768, height: 1024 },
   { name: "mobile", width: 390, height: 844 },
+  { name: "narrow mobile", width: 320, height: 700 },
+  { name: "landscape", width: 844, height: 390 },
 ];
 
 async function openPublicPage(page: Page, path = "/") {
@@ -857,4 +859,29 @@ test("mobile checkout keeps recipient fields before the order summary", async ({
   expect(fieldsBox?.y).toBeLessThan(summaryBox?.y ?? 0);
   await expect(page.getByLabel("Ім’я")).toBeVisible();
   await expectNoHorizontalOverflow(page, "/checkout");
+});
+
+
+test("a shipped order links to official tracking without sending the number", async ({ context, page }) => {
+  await authenticateAsFixtureAdmin(context);
+  await openPublicPage(page, "/orders/99999999-9999-4999-8999-999999999999");
+  await expect(page.getByRole("heading", { name: "Замовлення відправлено" })).toBeVisible();
+  await expect(page.getByRole("main").getByText("00000000000000", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Копіювати номер" })).toBeVisible();
+  const tracking = page.getByRole("link", { name: "Відстежити в Новій пошті" });
+  await expect(tracking).toHaveAttribute("href", "https://tracking.novaposhta.ua/#/uk/");
+  await expect(tracking).toHaveAttribute("rel", "noreferrer");
+});
+
+test("the account order history filters recent orders and can reset", async ({ context, page }) => {
+  await authenticateAsFixtureAdmin(context);
+  await openPublicPage(page, "/account");
+  const history = page.getByRole("region", { name: "Мої замовлення" });
+  await expect(history.getByRole("link", { name: "Відкрити замовлення №1042", exact: true })).toBeVisible();
+  await history.getByRole("link", { name: "Завершені" }).click();
+  await expect(history.getByText("Немає замовлень у цій групі.")).toBeVisible();
+  await history.getByRole("link", { name: "Активні" }).click();
+  await expect(history.getByRole("link", { name: "Відкрити замовлення №1042", exact: true })).toBeVisible();
+  await history.getByRole("link", { name: "Усі", exact: true }).click();
+  await expect(history.getByRole("link", { name: "Усі", exact: true })).toHaveAttribute("aria-current", "true");
 });

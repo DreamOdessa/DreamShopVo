@@ -212,6 +212,14 @@ const testCheckoutOrder = {
   status: "pending",
 };
 
+const shippedOrder = {
+  ...order,
+  id: "99999999-9999-4999-8999-999999999999",
+  order_number: 1044,
+  status: "shipped",
+  tracking_number: "00000000000000",
+};
+
 const notification = {
   body: "Замовлення №1042 прийнято в обробку.",
   created_at: "2026-08-20T10:35:00.000Z",
@@ -327,9 +335,11 @@ const mockSupabase = createServer(async (request, response) => {
   if (url.pathname === "/rest/v1/orders") {
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
     const rows = exactId
-      ? [order, testCheckoutOrder].filter((entry) => entry.id === exactId)
+      ? [order, testCheckoutOrder, shippedOrder].filter((entry) => entry.id === exactId)
       : [order];
-    sendJson(response, rows, rows.length);
+    const owner = url.searchParams.get("user_id")?.replace("eq.", "");
+    const scoped = owner ? rows.filter((entry) => entry.user_id === owner) : rows;
+    sendJson(response, scoped, scoped.length);
     return;
   }
 

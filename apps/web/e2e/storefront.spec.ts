@@ -148,6 +148,7 @@ test("public storefront has no serious or critical axe violations", async ({ pag
     "/product/mango-chips",
     "/product/strawberry-chips",
     "/cart",
+    "/delivery",
     "/auth",
   ];
 

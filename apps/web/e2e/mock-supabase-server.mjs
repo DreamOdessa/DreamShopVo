@@ -64,7 +64,7 @@ const products = [
     ],
     name: "Мангові чипси",
     organic: true,
-    original_price: null,
+    original_price: 220,
     price: 180,
     slug: "mango-chips",
     sort_order: 1,

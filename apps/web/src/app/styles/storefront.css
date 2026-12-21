@@ -782,6 +782,10 @@
   line-height: 1.02;
 }
 
+.product-detail-price del {
+  color: var(--ds-muted);
+}
+
 .cart-summary,
 .checkout-summary {
   background: var(--ds-surface-muted);

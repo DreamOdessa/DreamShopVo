@@ -337,7 +337,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 <h3>Нова категорія</h3>
                 <CategoryForm />
               </div>
-              <div className="admin-list" aria-label="Список категорій">
+              <div className="admin-list admin-catalog-list" aria-label="Список категорій">
                 {categories.length ? (
                   categories.map((category) => (
                     <div className="admin-list-row" key={category.id}>
@@ -425,7 +425,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                   categories={categories.map(({ id, name }) => ({ id, name }))}
                 />
               </div>
-              <div className="admin-list" aria-label="Список товарів">
+              <div className="admin-list admin-catalog-list" aria-label="Список товарів">
                 {products.length ? <AdminProductBulkForm>
                   {products.map((product) => (
                     <div className="admin-list-row admin-product-list-row" key={product.id}>

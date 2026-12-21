@@ -403,3 +403,37 @@
   background: var(--ds-field-surface);
   color: var(--ds-brand-strong);
 }
+
+/* Catalog rows: use the full width for names before laying out controls. */
+@media (max-width: 768px) {
+  .admin-catalog-list .admin-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .admin-catalog-list .admin-list-row strong {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .admin-catalog-list .admin-list-row div > span {
+    font-size: 0.875rem;
+  }
+
+  .admin-catalog-list .admin-list-row .admin-list-actions {
+    min-width: 0;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+  }
+
+  .admin-catalog-list .admin-list-actions .admin-state {
+    flex-basis: 100%;
+  }
+
+  .admin-catalog-list .admin-list-actions .admin-row-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

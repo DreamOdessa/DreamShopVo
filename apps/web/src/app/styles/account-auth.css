@@ -348,3 +348,40 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* Keep account controls inside the greeting on narrow phones. */
+@media (max-width: 640px) {
+  .account-title-row > div,
+  .account-title-side {
+    min-width: 0;
+  }
+
+  .account-title-row h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .account-title-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .account-title-side .account-status {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .account-header-actions {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .account-header-actions .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .account-header-actions > form:last-child {
+    margin-inline-start: auto;
+  }
+}

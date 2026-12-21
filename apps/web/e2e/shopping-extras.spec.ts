@@ -37,20 +37,13 @@ test("the mobile purchase dock adds to the same cart", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
 });
 
-test("the gift builder requires two different products and adds them at catalog prices", async ({ page }) => {
+test("the removed gift builder redirects old links and is not advertised", async ({ page, request }) => {
   await page.goto("/gift-box");
-  const add = page.getByRole("button", { name: "Додати добірку до кошика" });
-  await expect(add).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Мангові чипси/ }).check();
-  await expect(add).toBeDisabled();
-  await page.getByRole("checkbox", { name: /Сироп Жасмин/ }).check();
-  await expect(add).toBeEnabled();
-  await add.click();
-  await expect(page).toHaveURL(/\/cart$/);
-  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Сироп Жасмин" })).toBeVisible();
+  await expect(page).toHaveURL(/\/catalog$/);
+  await expect(page.getByRole("link", { name: "Зібрати подарунок" })).toHaveCount(0);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("/gift-box");
 });
-
 
 test("repeat order previews the cart changes before adding anything", async ({ context, page }) => {
   await authenticateAsFixtureAdmin(context);

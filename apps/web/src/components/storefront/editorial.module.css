@@ -123,38 +123,6 @@
 }
 
 .tradeRequest a { color: var(--ds-brand-strong); text-underline-offset: .2em; }
-.draftPanel { min-width: 0; }
-.draftForm, .draftForm label { display: grid; gap: .5rem; }
-.draftForm { gap: 1rem; }
-.draftForm + .draftForm { margin-block-start: 1rem; }
-
-.draftForm :is(input, select, textarea) {
-  width: 100%;
-  min-height: var(--ds-field-height);
-  padding: .55rem .7rem;
-  border: 1px solid var(--ds-field-border);
-  border-radius: var(--ds-radius-field);
-  background: var(--ds-field-surface);
-  color: var(--ds-text);
-  font: inherit;
-}
-
-.draftForm textarea { resize: vertical; }
-.draftForm button { justify-self: start; }
-.feedback { min-height: 1.6em; margin: .65rem 0 0; color: var(--ds-brand-strong); }
-
-.copy {
-  min-height: var(--ds-target);
-  padding: .4rem .7rem;
-  border: 1px solid var(--ds-field-border);
-  border-radius: var(--ds-radius);
-  background: var(--ds-surface-muted);
-  color: var(--ds-brand-strong);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .editorial :is(a, button, input, select, textarea):focus-visible {
   outline: 2px solid var(--ds-focus-ring);
   outline-offset: 3px;

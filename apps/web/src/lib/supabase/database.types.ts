@@ -9,6 +9,40 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      business_applications: {
+        Row: {
+          address: string
+          application_number: number
+          audience: string
+          city: string
+          consent: boolean
+          contact_email: string | null
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          discount_percent: number | null
+          id: string
+          notes: string | null
+          notification_attempts: number
+          notification_lease_id: string | null
+          notification_lease_until: string | null
+          notification_status: "pending" | "sending" | "sent"
+          notified_at: string | null
+          notify_after: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_note: string | null
+          status: "pending" | "approved" | "rejected"
+          user_id: string
+          venue_name: string
+          venue_type: string
+          website: string | null
+        }
+        // Clients write only through their scoped RPCs.
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
       bug_reports: {
         Row: {
           comment: string
@@ -740,6 +774,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_business_application_notifications: {
+        Args: { p_limit?: number }
+        Returns: { application_id: string; application_number: number; claim_token: string; attempts: number }[]
+      }
+      complete_business_application_notification: {
+        Args: { p_application_id: string; p_claim_token: string; p_sent: boolean }
+        Returns: boolean
+      }
+      moderate_business_application: {
+        Args: { application_id: string; decision: "approved" | "rejected"; percent?: number | null; note?: string | null }
+        Returns: undefined
+      }
+      submit_business_application: {
+        Args: { fields: Json }
+        Returns: string
+      }
       cancel_own_order: {
         Args: { p_order_id: string }
         Returns: {

@@ -1,3 +1,4 @@
+import { processBusinessApplicationNotifications } from "./business-notifications";
 import { handleOptions, HttpError, json } from "./http";
 import {
   deleteMedia,
@@ -159,5 +160,6 @@ export default {
   },
   scheduled(_controller, env, context): void {
     context.waitUntil(processOrderOutbox(env));
+    context.waitUntil(processBusinessApplicationNotifications(env));
   },
 } satisfies ExportedHandler<WorkerEnv>;

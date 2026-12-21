@@ -7,7 +7,7 @@ import { loyaltyClient } from "../../lib/supabase/loyalty";
 import styles from "./account-loyalty.module.css";
 
 export async function AccountLoyalty({ supabase, userId }: { supabase: SupabaseClient<Database>; userId: string }) {
-  if (process.env.DREAMSHOP_LOYALTY_ENABLED !== "1" && process.env.NEXT_PUBLIC_E2E_MOCK !== "1") return null;
+  if (process.env.DREAMSHOP_LOYALTY_ENABLED !== "1") return null;
   const { data, error } = await loyaltyClient(supabase).from("loyalty_program_settings")
     .select("enabled,tiers").eq("singleton", true).eq("enabled", true).maybeSingle();
   const tiers = parseLoyaltyTiers(data?.tiers);

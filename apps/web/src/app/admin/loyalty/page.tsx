@@ -17,6 +17,7 @@ export default async function AdminLoyaltyPage() {
   const { isAdmin, supabase, userId } = await getAdminContext();
   if (!userId) redirect("/auth?next=%2Fadmin%2Floyalty");
   if (!isAdmin) redirect("/account");
+  if (process.env.DREAMSHOP_LOYALTY_ENABLED !== "1") redirect("/admin/customers");
 
   const { data, error } = await loyaltyClient(supabase).from("loyalty_program_settings")
     .select("enabled,tiers").eq("singleton", true).maybeSingle();

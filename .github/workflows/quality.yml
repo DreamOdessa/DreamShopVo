@@ -123,6 +123,6 @@ jobs:
           done
       - name: Verify row-level security and new storefront functions
         run: |
-          for test_file in admin_media_reorder.sql loyalty_smoke.sql community_smoke.sql promotions_smoke.sql claimed_promotions_smoke.sql rls_smoke.sql; do
+          for test_file in admin_media_reorder.sql loyalty_smoke.sql community_smoke.sql promotions_smoke.sql claimed_promotions_smoke.sql business_applications_smoke.sql store_editorial_smoke.sql rls_smoke.sql; do
             psql -v ON_ERROR_STOP=1 -f "supabase/tests/$test_file"
           done

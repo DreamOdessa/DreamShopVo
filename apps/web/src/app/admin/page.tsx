@@ -304,7 +304,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
         <p><Link href="/admin/appearance">Оформлення магазину</Link></p>
-        {storePromotionsEnabled() ? <p><Link href="/admin/promotions">Акції та промокоди</Link></p> : null}
+        <p><Link href="/admin/recipes">Рецепти та ідеї подачі</Link></p>
+        <p><Link href="/admin/business-applications">Заявки від закладів</Link></p>
+        {storePromotionsEnabled() ? <p><Link href="/admin/promotions">Промокоди</Link></p> : null}
         {process.env.DREAMSHOP_COMMUNITY_ENABLED === "1" ? <p><Link href="/admin/reviews">Модерація відгуків</Link></p> : null}
 
         <div className="admin-content">

@@ -21,7 +21,6 @@ export function StoreFooter() {
           <Link href="/account">Акаунт</Link>
           <Link href="/delivery">Доставка та оплата</Link>
           <Link href="/recipes">Рецепти та подача</Link>
-          <Link href="/gift-box">Зібрати подарунок</Link>
           {isStoreBundlesEnabled() ? <Link href="/offers">Разом дешевше</Link> : null}
           <Link href="/wholesale">Для бізнесу</Link>
         </nav>

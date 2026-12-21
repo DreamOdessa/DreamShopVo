@@ -207,7 +207,7 @@ export default async function AdminCustomersPage({
             </dl>
           </header>
 
-          {(process.env.DREAMSHOP_LOYALTY_ENABLED === "1" || process.env.NEXT_PUBLIC_E2E_MOCK === "1") ? <p><Link href="/admin/loyalty">Програма лояльності</Link></p> : null}
+          {process.env.DREAMSHOP_LOYALTY_ENABLED === "1" ? <p><Link href="/admin/loyalty">Програма лояльності</Link></p> : null}
 
           <form
             action="/admin/customers"

@@ -5,12 +5,15 @@ import { Coffee, GlassWater, Package } from "lucide-react";
 import { getCatalogCategories } from "../../../lib/catalog";
 import { storefrontMetadata } from "../../../lib/storefront-metadata";
 import styles from "../../../components/storefront/editorial.module.css";
-import { WholesaleDraft } from "./wholesale-draft";
+import { getAdminContext } from "../../../lib/auth/admin";
+import { businessApplicationStatuses, businessDate } from "../../../lib/business/application";
+import businessStyles from "../../../lib/business/business.module.css";
+import { BusinessApplicationForm } from "./application-form";
 
 export const metadata: Metadata = storefrontMetadata({
   path: "/wholesale",
   title: "Для барів, ресторанів та опту",
-  description: "Асортимент DreamShop для закладів і оптових покупців. Підготуйте перелік товарів і обсягів до запиту.",
+  description: "Асортимент DreamShop для закладів і оптових покупців. Подайте заявку на постійну знижку для вашого закладу.",
 });
 
 const audiences = [
@@ -35,14 +38,20 @@ const audiences = [
 ];
 
 export default async function WholesalePage() {
-  const categories = await getCatalogCategories().catch(() => []);
+  const [categories, { isAdmin, userId, supabase }] = await Promise.all([
+    getCatalogCategories().catch(() => []),
+    getAdminContext(),
+  ]);
+  const current = userId && !isAdmin ? await supabase.from("business_applications")
+    .select("id, venue_name, status, discount_percent, reviewer_note, created_at")
+    .eq("user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle() : null;
 
   return (
     <main className={`store-main ${styles.editorial}`}>
       <header className={`catalog-heading ${styles.intro}`}>
         <p>DreamShop для бізнесу</p>
         <h1>Для барів, ресторанів та опту</h1>
-        <span>Обирайте товари за сценарієм використання і підготуйте запит з потрібними позиціями та кількістю.</span>
+        <span>Розкажіть про свій заклад. Після схвалення постійна знижка діятиме на товари у вашому акаунті.</span>
       </header>
 
       <div className={styles.audienceGrid}>
@@ -68,15 +77,39 @@ export default async function WholesalePage() {
         })}
       </div>
 
-      <section className={styles.tradeRequest} aria-labelledby="wholesale-draft-title">
+      <section id="business-application" className={styles.tradeRequest} aria-labelledby="business-application-title">
         <div>
-          <p className={styles.kicker}>Перед обговоренням умов</p>
-          <h2 id="wholesale-draft-title">Складіть чернетку запиту</h2>
-          <p>Зазначте товари й потрібні обсяги. Готовий текст можна скопіювати та надіслати зручним для вас способом. Сторінка нічого не надсилає і не створює замовлення.</p>
-          <p>Ціна, мінімальна партія та терміни не фіксуються цією чернеткою.</p>
+          <p className={styles.kicker}>Співпраця з DreamShop</p>
+          <h2 id="business-application-title">Заявка для бізнесу</h2>
+          <p>Команда розгляне інформацію про заклад. Якщо заявку схвалять, відсоток знижки з’явиться тут, а знижка застосовуватиметься автоматично під час оформлення.</p>
           <Link href="/recipes">Переглянути ідеї подачі</Link>
         </div>
-        <WholesaleDraft />
+        <div className={businessStyles.panel}>
+          {!userId ? (
+            <>
+              <h3>Увійдіть, щоб подати заявку</h3>
+              <p>Заявка та знижка прив’язуються до вашого акаунта.</p>
+              <Link className={businessStyles.primary} href="/auth?next=%2Fwholesale">Увійти до акаунта</Link>
+            </>
+          ) : isAdmin ? (
+            <>
+              <h3>Перегляньте заявки в адмінпанелі</h3>
+              <Link className={businessStyles.primary} href="/admin/business-applications">До бізнес-заявок</Link>
+            </>
+          ) : current?.error ? (
+            <p role="alert">Не вдалося перевірити стан заявки. Оновіть сторінку й спробуйте ще раз.</p>
+          ) : (
+            <>
+              {current?.data ? <div className={businessStyles.status} role="status">
+                <h3>{current.data.venue_name}</h3>
+                <p><strong>{businessApplicationStatuses.find(({ key }) => key === current.data?.status)?.label}</strong> · {businessDate.format(new Date(current.data.created_at))}</p>
+                {current.data.status === "approved" ? <p>Постійна бізнес-знижка: <strong>{current.data.discount_percent}%</strong>. Під час оформлення застосовується більша з доступних знижок. Знижки не додаються.</p> : null}
+                {current.data.reviewer_note ? <p>{current.data.reviewer_note}</p> : null}
+              </div> : null}
+              {!current?.data || current.data.status === "rejected" ? <BusinessApplicationForm /> : null}
+            </>
+          )}
+        </div>
       </section>
     </main>
   );

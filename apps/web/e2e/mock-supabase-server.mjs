@@ -312,6 +312,7 @@ function fixtureUser(request) {
 }
 
 const reviewRows = [];
+const businessRows = [];
 const fixtureRestockSubscriptions = new Set();
 const communityFixture = process.env.DREAMSHOP_COMMUNITY_ENABLED === "1";
 let restockDelivered = false;
@@ -341,8 +342,52 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString() || "{}");
 }
 
+const editorialRows = [];
+let editorialSequence = 0;
+
 const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
+
+  if (url.pathname === "/rest/v1/business_applications") {
+    const user = fixtureUser(request);
+    if (!user) return fixtureError(response, 403, "42501");
+    const rows = businessRows.filter((row) =>
+      (user.id === fixtureAdmin.id || row.user_id === user.id) &&
+      ["id", "user_id", "status"].every((key) =>
+        !url.searchParams.has(key) || url.searchParams.get(key) === `eq.${row[key]}`
+      )
+    ).reverse();
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? rows.length);
+    return sendJson(response, rows.slice(offset, offset + limit), rows.length);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/submit_business_application" && request.method === "POST") {
+    const user = fixtureUser(request);
+    if (!user || user.id === fixtureAdmin.id) return fixtureError(response, 403, "42501");
+    if (businessRows.some((row) => row.user_id === user.id && row.status !== "rejected")) {
+      return fixtureError(response, 409, "23505");
+    }
+    const { fields } = await readJson(request);
+    const id = `b2000000-0000-4000-8000-${String(businessRows.length + 1).padStart(12, "0")}`;
+    businessRows.push({
+      ...fields, id, user_id: user.id, application_number: businessRows.length + 1, status: "pending", discount_percent: null,
+      reviewer_note: null, notification_status: "pending", created_at: new Date().toISOString(), reviewed_at: null,
+    });
+    return sendJson(response, id);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/moderate_business_application" && request.method === "POST") {
+    if (fixtureUser(request)?.id !== fixtureAdmin.id) return fixtureError(response, 403, "42501");
+    const { application_id, decision, percent, note } = await readJson(request);
+    const row = businessRows.find((row) => row.id === application_id && row.status === "pending");
+    if (!row) return fixtureError(response, 404, "P0002");
+    if (decision !== "approved" && decision !== "rejected") return fixtureError(response, 400, "22023");
+    Object.assign(row, {
+      status: decision, discount_percent: percent, reviewer_note: note, reviewed_at: new Date().toISOString(),
+    });
+    return sendJson(response, null);
+  }
 
   if (communityFixture && url.pathname === "/rest/v1/rpc/set_product_stock" && request.method === "POST") {
     if (fixtureUser(request)?.id !== fixtureAdmin.id) return fixtureError(response, 403, "42501");
@@ -694,6 +739,36 @@ const mockSupabase = createServer(async (request, response) => {
       { order_count: 0, status: "pending" },
       { order_count: 0, status: "shipped" },
     ]);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/store_editorial_entries") {
+    const admin = fixtureUser(request)?.id === fixtureAdmin.id;
+    const params = url.searchParams;
+    const id = params.get("id")?.replace(/^eq\./, "");
+    const expected = params.get("updated_at")?.replace(/^eq\./, "");
+    const match = editorialRows.find((row) => row.id === id && (!expected || row.updated_at === expected));
+    if (request.method !== "GET" && !admin) return fixtureError(response, 403, "42501");
+    if (request.method === "POST") {
+      const stamp = new Date().toISOString();
+      const item = { ...(await readJson(request)), id: `d4200000-0000-4000-8000-${String(++editorialSequence).padStart(12, "0")}`, created_at: stamp, updated_at: stamp };
+      editorialRows.push(item);
+      sendJson(response, item);
+    } else if (request.method === "PATCH") {
+      if (!match) return sendJson(response, null);
+      Object.assign(match, await readJson(request), { updated_at: new Date().toISOString() });
+      sendJson(response, match);
+    } else if (request.method === "DELETE") {
+      if (!match) return sendJson(response, null);
+      editorialRows.splice(editorialRows.indexOf(match), 1);
+      sendJson(response, match);
+    } else {
+      const offset = Number(params.get("offset")) || 0;
+      const limit = Number(params.get("limit")) || 1000;
+      const rows = editorialRows.filter((row) => (admin || row.published) &&
+        (params.get("published") !== "eq.true" || row.published) && (!id || id === row.id)).reverse();
+      sendJson(response, rows.slice(offset, offset + limit));
+    }
     return;
   }
 

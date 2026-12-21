@@ -391,6 +391,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           <KeyRound aria-hidden size={18} strokeWidth={1.8} />
           Змінити пароль
         </Link>
+        <Link href="/wholesale">Для бізнесу</Link>
       </nav>
 
       {promotionsEnabled ? (

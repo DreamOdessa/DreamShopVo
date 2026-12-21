@@ -56,10 +56,10 @@ export async function saveHomeAppearance(
   const keys = ["eyebrow", "title", "description", "announcement", "announcementLink"] as const;
   const values = Object.fromEntries(keys.map((key) => [key, data.get(key)]));
   const ordered = homeSections.map((key) => ({ key, value: data.get(`order.${key}`) }));
-  if (ordered.some(({ value }) => typeof value !== "string" || !/^[1-4]$/.test(value)) ||
+  if (ordered.some(({ value }) => typeof value !== "string" || !/^\d$/.test(value) || Number(value) < 1 || Number(value) > homeSections.length) ||
       new Set(ordered.map(({ value }) => value)).size !== homeSections.length ||
       typeof values.title !== "string" || !values.title.trim()) {
-    return { status: "error", message: "Вкажіть заголовок і різні позиції від 1 до 4 для кожної секції." };
+    return { status: "error", message: `Вкажіть заголовок і різні позиції від 1 до ${homeSections.length} для кожної секції.` };
   }
   const value = normalizeHomeAppearance({
     ...values,

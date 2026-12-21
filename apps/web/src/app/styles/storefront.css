@@ -594,22 +594,29 @@
   isolation: isolate;
   align-items: center;
   justify-items: center;
-  background: #deece8 url("/background-first.jpg") center 49% / cover no-repeat;
+  background: #deece8;
 }
 
-.store-home-hero::before {
+.store-home-hero::before,
+.store-home-hero::after {
+  display: none;
+}
+
+.store-home-hero-backdrop {
   position: absolute;
   z-index: 0;
   inset: 0;
-  display: block;
-  background:
-    radial-gradient(ellipse at center, #edf5ec 1%, rgba(232, 244, 237, .95) 28%, rgba(220, 239, 232, .42) 69%),
-    linear-gradient(0deg, #fff8ed, transparent 22%);
-  content: "";
+  pointer-events: none;
+  /* The photo already includes the storefront’s aqua tint. */
+  background: url("/background-first.jpg") center var(--store-hero-art-position, 49%) / cover no-repeat;
 }
 
-.store-home-hero::after {
-  display: none;
+/* Clip viewport-fixed artwork to the moving hero; it never paints under the next section. */
+@supports (clip-path: inset(0)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .store-home-hero { clip-path: inset(0); }
+    .store-home-hero-backdrop { position: fixed; }
+  }
 }
 
 .store-home-hero-content {
@@ -646,7 +653,7 @@
 }
 
 .store-home-hero-copy .store-home-eyebrow {
-  margin: 0;
+  margin: clamp(.65rem, 2vw, 1.2rem) 0 0;
   color: #245961;
   font-size: .76rem;
   letter-spacing: .105em;
@@ -845,7 +852,7 @@
   .store-home-hero {
     min-height: calc(100svh - 74px);
     padding: clamp(1.5rem, 5vh, 3rem) var(--ds-gutter) 2.75rem;
-    background-position: center 44%;
+    --store-hero-art-position: 44%;
   }
 
   .store-home-emblem {

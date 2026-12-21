@@ -217,7 +217,6 @@ function sortedProductQuery<T>(query: T, sort: CatalogSort) {
 }
 
 export type StorefrontHomeCatalog = {
-  catalogCategories: CatalogCategory[];
   popularProducts: CatalogProduct[];
   showcaseCategories: Array<{
     category: CatalogCategory;
@@ -262,7 +261,6 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
   if (categoryResult.error) throw new Error("Unable to load storefront categories.");
   const categories = categoryResult.data ?? [];
   return {
-    catalogCategories: categories.map(mapCategory),
     popularProducts: (popularData ?? [])
       .map(mapProduct)
       .filter((product): product is CatalogProduct => Boolean(product)),

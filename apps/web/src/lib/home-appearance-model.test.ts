@@ -10,15 +10,15 @@ describe("store appearance", () => {
 
   it("keeps only recognized section keys and internal destinations", () => {
     const result = normalizeHomeAppearance({
-      order: ["popular", "popular", "not-a-section"],
-      hidden: ["quick", "quick", "announcement", 12],
+      order: ["quick", "popular", "popular", "not-a-section"],
+      hidden: ["quick", "showcase", "announcement", 12],
       title: "  Назва  магазину ",
       announcement: "Оголошення",
       announcementLink: "https://example.invalid/",
     });
     expect(result.title).toBe("Назва магазину");
-    expect(result.order).toEqual(["popular", "quick", "showcase", "announcement"]);
-    expect(result.hidden).toEqual(["quick"]);
+    expect(result.order).toEqual(["popular", "showcase", "announcement"]);
+    expect(result.hidden).toEqual(["showcase"]);
     expect(result.announcementLink).toBe("");
   });
 });

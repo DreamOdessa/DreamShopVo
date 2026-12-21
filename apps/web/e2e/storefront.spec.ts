@@ -297,8 +297,8 @@ test("home shortcuts, search suggestions and delivery information are usable", a
   await page.getByRole("link", { name: "Популярні товари", exact: true }).click();
   await expect(page).toHaveURL(/#home-products$/);
   await expect(page.getByRole("heading", { name: "Популярні товари" })).toBeInViewport();
-  const quick = page.getByRole("navigation", { name: "Швидкий вибір категорії" });
-  await expect(quick.getByRole("link", { name: "Сиропи" })).toHaveAttribute("href", "/catalog/syrups");
+  await expect(page.getByRole("navigation", { name: "Швидкий вибір категорії" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Добірка категорій" })).toBeAttached();
   await page.getByRole("button", { name: "Відкрити пошук" }).click();
   await page.getByRole("searchbox", { name: "Назва товару" }).fill("манго");
   await page.getByRole("list", { name: "Підказки пошуку" }).getByRole("link", { name: "Мангові чипси" }).click();

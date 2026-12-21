@@ -21,10 +21,10 @@ export function HomeAppearanceForm({ settings }: { settings: HomeAppearance }) {
       </select></label>
       <fieldset>
         <legend>Порядок і видимість секцій</legend>
-        <p>Оберіть різні позиції від 1 до 4. Порожнє оголошення не показується.</p>
+        <p>Оберіть різні позиції від 1 до {homeSections.length}. Порожнє оголошення не показується.</p>
         {homeSections.map((key) => <div key={key} className={styles.sectionSetting}>
           <label>{homeSectionNames[key]}
-            <input type="number" min={1} max={4} step={1} name={`order.${key}`} defaultValue={settings.order.indexOf(key) + 1} required />
+            <input type="number" min={1} max={homeSections.length} step={1} name={`order.${key}`} defaultValue={settings.order.indexOf(key) + 1} required />
           </label>
           {key !== "announcement" ? <label>
             <input type="checkbox" name={`show.${key}`} defaultChecked={!settings.hidden.includes(key)} /> Показувати

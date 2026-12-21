@@ -22,6 +22,7 @@ export async function StoreHome() {
   return (
     <main className="store-home">
       <section className="store-home-hero" aria-labelledby="store-home-title">
+        <div className="store-home-hero-backdrop" aria-hidden="true" />
         <div className="store-home-hero-content">
           <div className="store-home-emblem">
             {/* Match the emblem widths in storefront.css to pick the right image source. */}
@@ -43,10 +44,6 @@ export async function StoreHome() {
             <p className="store-home-hero-description">
               {appearance.description}
             </p>
-            <Link className="store-home-primary-action" href="/catalog">
-              До каталогу
-              <ArrowRight aria-hidden size={18} />
-            </Link>
             {!appearance.hidden.includes("popular") ? (
               <a className={styles.heroSecondary} href="#home-products">
                 Популярні товари <ArrowDown aria-hidden size={16} />
@@ -82,21 +79,8 @@ async function StoreHomeCatalog({ appearance, catalog }: {
       </HomeAnchorTarget>
     );
   }
-  const { catalogCategories: categories, popularProducts, showcaseCategories } = home.value;
+  const { popularProducts, showcaseCategories } = home.value;
   const sections: Record<HomeSection, ReactNode> = {
-    quick: <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
-        <div>
-          <h2 id="quick-catalog-title">Знайдіть свій смак</h2>
-          <p>Оберіть категорію. Пошук за назвою є вгорі.</p>
-        </div>
-        {categories.length > 0 ? (
-          <nav aria-label="Швидкий вибір категорії" className={styles.categoryLinks}>
-            {categories.map(({ id, name, slug }) => (
-              <Link href={`/catalog/${encodeURIComponent(slug)}`} key={id}>{name}</Link>
-            ))}
-          </nav>
-        ) : null}
-      </section>,
     showcase: showcaseCategories.length ? (
         <OrangeCategoryShowcase
           categories={showcaseCategories.map(({ category, products }) => ({

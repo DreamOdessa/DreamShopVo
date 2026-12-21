@@ -1,7 +1,7 @@
 export const HOME_APPEARANCE_KEY = "home.appearance.v1";
 export const HOME_APPEARANCE_TAG = "dreamshop-home-appearance";
 
-export const homeSections = ["quick", "showcase", "popular", "announcement"] as const;
+export const homeSections = ["showcase", "popular", "announcement"] as const;
 export type HomeSection = typeof homeSections[number];
 export type ShowableHomeSection = Exclude<HomeSection, "announcement">;
 export type HomeAppearance = {
@@ -15,7 +15,6 @@ export type HomeAppearance = {
 };
 
 export const homeSectionNames: Record<HomeSection, string> = {
-  quick: "Швидкий пошук і категорії",
   showcase: "Анімована вітрина",
   popular: "Популярні товари",
   announcement: "Оголошення магазину",

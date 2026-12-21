@@ -24,7 +24,6 @@ export async function claimPromoCode(_previous: ClaimPromoState, formData: FormD
   if (!data?.[0]) return { status: "error", message: "Промокод недійсний або тимчасово недоступний." };
 
   revalidatePath("/account");
-  revalidatePath("/cart");
-  revalidatePath("/checkout");
+  revalidatePath("/", "layout");
   return { status: "success", message: `Промокод збережено: знижка ${data[0].percent}% на товари.` };
 }

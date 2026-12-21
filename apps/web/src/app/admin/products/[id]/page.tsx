@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 type ProductRow = {
   category_id: string;
   description: string;
+  exclude_from_discounts: boolean;
   id: string;
   ingredients: string[];
   in_stock: boolean;
@@ -76,7 +77,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     supabase
       .from("products")
       .select(
-        "id,category_id,name,slug,description,price,original_price,organic,in_stock,is_active,is_popular,weight,ingredients,sort_order,stock_quantity",
+        "id,category_id,name,slug,description,price,original_price,organic,in_stock,is_active,is_popular,weight,ingredients,sort_order,stock_quantity,exclude_from_discounts",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -173,6 +174,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 product={{
                   categoryId: product.category_id,
                   description: product.description,
+                  excludeFromDiscounts: product.exclude_from_discounts,
                   id: product.id,
                   ingredients: product.ingredients,
                   inStock: product.in_stock,

@@ -71,7 +71,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id,order_number,status,subtotal,discount_amount,delivery_amount,total,customer_first_name,customer_last_name,delivery_city,delivery_method,delivery_details,payment_method,tracking_number,items:order_items(id,product_name,product_slug,product_image_object_key,unit_price,quantity,product:products!order_items_product_id_fkey(id,name,slug,price,in_stock,stock_quantity,is_active,media:product_media(object_key,sort_order)))",
+      "id,order_number,status,subtotal,discount_amount,delivery_amount,total,customer_first_name,customer_last_name,delivery_city,delivery_method,delivery_details,payment_method,tracking_number,items:order_items(id,product_name,product_slug,product_image_object_key,unit_price,quantity,product:products!order_items_product_id_fkey(id,name,slug,price,exclude_from_discounts,in_stock,stock_quantity,is_active,media:product_media(object_key,sort_order)))",
     )
     .eq("id", orderId)
     .eq("user_id", userId)
@@ -118,6 +118,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
         inStock: true,
         name: product.name,
         price: product.price,
+        excludeFromDiscounts: product.exclude_from_discounts === true,
         quantity,
         slug: product.slug,
         stockQuantity: product.stock_quantity,

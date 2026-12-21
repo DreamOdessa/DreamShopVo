@@ -21,6 +21,11 @@ test("activate a coupon in the account and automatically use it in checkout", as
   await expect(promo).toContainText("Персональний промокод: −25%");
   await expect(promo).toContainText("без кінцевої дати");
 
+  await page.goto("/catalog");
+  const card = page.locator(".product-card").filter({ has: page.getByRole("heading", { name: "Мангові чипси", exact: true }) });
+  await expect(card.locator(".product-card-price-row strong")).toContainText("135");
+  await expect(card.locator("del")).toContainText("180");
+
   await page.addInitScript(() => {
     if (sessionStorage.getItem("account-promo-test-seeded")) return;
     localStorage.setItem("dreamshop_cart_v1", JSON.stringify([

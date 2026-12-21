@@ -25,6 +25,7 @@ type CategoryValues = {
 type ProductValues = {
   category_id: string;
   description: string;
+  exclude_from_discounts?: boolean;
   ingredients: string[];
   in_stock: boolean;
   is_active: boolean;
@@ -225,6 +226,10 @@ function validateProduct(formData: FormData): ValidatedValues<ProductValues> {
     values: {
       category_id: categoryId,
       description,
+      // Old product forms don't include this setting and must not clear an existing exclusion.
+      ...(formData.get("discountExclusionPresent") === "1"
+        ? { exclude_from_discounts: checkboxValue(formData, "excludeFromDiscounts") }
+        : {}),
       ingredients,
       in_stock:
         stockQuantity === 0
@@ -419,7 +424,7 @@ export async function createProduct(
 
   const { data, error } = await context.supabase
     .from("products")
-    .insert(validation.values)
+    .insert({ exclude_from_discounts: false, ...validation.values })
     .select("id")
     .single();
 
@@ -689,7 +694,7 @@ export async function duplicateProductDraft(
 
   const { data: original, error: readError } = await context.supabase
     .from("products")
-    .select("category_id,subcategory_id,name,description,ingredients,organic,original_price,price,slug,weight")
+    .select("category_id,subcategory_id,name,description,ingredients,organic,original_price,price,slug,weight,exclude_from_discounts")
     .eq("id", productId)
     .maybeSingle();
   if (readError) return databaseErrorState(readError.code);

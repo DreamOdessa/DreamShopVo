@@ -1,3 +1,5 @@
+import { ProductPrice } from "./product-price";
+import { getAccountPricing } from "../../lib/account-pricing-server";
 import { firstProductPhoto } from "../../lib/product-media";
 import { PackageOpen } from "lucide-react";
 import Image from "next/image";
@@ -17,18 +19,13 @@ type ProductCardProps = {
   wishlisted?: boolean;
 };
 
-const priceFormatter = new Intl.NumberFormat("uk-UA", {
-  currency: "UAH",
-  maximumFractionDigits: 2,
-  style: "currency",
-});
-
-export function ProductCard({
+export async function ProductCard({
   eager = false,
   product,
   returnPath = "/catalog",
   wishlisted = false,
 }: ProductCardProps) {
+  const { percent } = await getAccountPricing();
   const mainImage = firstProductPhoto(product.images, ({ sortOrder }) => sortOrder);
 
   return (
@@ -77,10 +74,8 @@ export function ProductCard({
         </h2>
 
         <div className="product-card-price-row">
-          <strong>{priceFormatter.format(product.price)}</strong>
-          {product.originalPrice ? (
-            <del>{priceFormatter.format(product.originalPrice)}</del>
-          ) : null}
+          <ProductPrice price={product.price} originalPrice={product.originalPrice}
+              percent={percent} excluded={product.excludeFromDiscounts} />
           {!product.inStock ? <span>Немає в наявності</span> : null}
         </div>
         <AddToCartButton
@@ -91,6 +86,7 @@ export function ProductCard({
             inStock: product.inStock,
             name: product.name,
             price: product.price,
+            excludeFromDiscounts: product.excludeFromDiscounts,
             slug: product.slug,
             stockQuantity: product.stockQuantity,
           }}

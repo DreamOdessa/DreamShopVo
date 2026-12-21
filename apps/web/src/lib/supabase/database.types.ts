@@ -579,6 +579,7 @@ export type Database = {
           legacy_id: string | null
           name: string
           organic: boolean
+          exclude_from_discounts: boolean
           original_price: number | null
           price: number
           slug: string
@@ -600,6 +601,7 @@ export type Database = {
           legacy_id?: string | null
           name: string
           organic?: boolean
+          exclude_from_discounts?: boolean
           original_price?: number | null
           price: number
           slug: string
@@ -621,6 +623,7 @@ export type Database = {
           legacy_id?: string | null
           name?: string
           organic?: boolean
+          exclude_from_discounts?: boolean
           original_price?: number | null
           price?: number
           slug?: string

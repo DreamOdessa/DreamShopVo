@@ -114,7 +114,8 @@ const products = [
     media: [],
     name: "Сироп Жасмин",
     organic: false,
-    original_price: null,
+    original_price: 170,
+    exclude_from_discounts: process.env.DREAMSHOP_BUNDLES_ENABLED !== "true",
     price: 155,
     slug: "syrup-жасмин",
     sort_order: 3,
@@ -337,7 +338,7 @@ function fixtureError(response, status, code) {
 
 let accountClockFailures = 0;
 const fixturePromo = { label: "Персональний промокод", percent: 25, ends_at: null };
-let fixturePromoClaimed = false;
+const fixturePromoClaimed = new Set();
 let promoDraft = null;
 let savedPromotionOrder = null;
 
@@ -636,13 +637,13 @@ const mockSupabase = createServer(async (request, response) => {
 
   if (url.pathname === "/rest/v1/rpc/claim_store_promo_code") {
     const { p_code } = await readJson(request);
-    if (hasBearerToken(request) && p_code === "FIXTURE25") fixturePromoClaimed = true;
+    if (hasBearerToken(request) && p_code === "FIXTURE25") fixturePromoClaimed.add(fixtureUser(request)?.id);
     sendJson(response, hasBearerToken(request) && p_code === "FIXTURE25" ? [fixturePromo] : []);
     return;
   }
 
   if (url.pathname === "/rest/v1/rpc/get_claimed_store_promo_codes") {
-    sendJson(response, hasBearerToken(request) && fixturePromoClaimed ? [fixturePromo] : []);
+    sendJson(response, hasBearerToken(request) && fixturePromoClaimed.has(fixtureUser(request)?.id) ? [fixturePromo] : []);
     return;
   }
 
@@ -668,10 +669,16 @@ const mockSupabase = createServer(async (request, response) => {
     }
     const prices = new Map(products.map(({ id, price }) => [id, price]));
     const subtotal = lines.reduce((sum, item) => sum + prices.get(item.productId) * item.quantity, 0);
-    const saved = fixturePromoClaimed && process.env.DREAMSHOP_BUNDLES_ENABLED !== "true";
+    const saved = fixturePromoClaimed.has(fixtureUser(request)?.id) && process.env.DREAMSHOP_BUNDLES_ENABLED !== "true";
     const paired = process.env.DREAMSHOP_BUNDLES_ENABLED === "true" && promotionBundle.product_ids.every((id) => lines.some((item) => item.productId === id));
-    const kind = code || saved ? "code" : paired ? "bundle" : "personal";
-    const savings = kind === "bundle" ? 33.5 : Math.round(subtotal * (code || saved ? 25 : 5)) / 100;
+    const percent = code || saved ? 25 : fixtureUser(request)?.id === customerProfile.id ? 7 : 5;
+    const discountable = new Set(products.filter(({ exclude_from_discounts }) => !exclude_from_discounts).map(({ id }) => id));
+    const savings = paired && !code ? 33.5 : lines.reduce((sum, item) => {
+      if (!discountable.has(item.productId)) return sum;
+      const cents = Math.round(prices.get(item.productId) * 100);
+      return sum + (cents - Math.round(cents * (100 - percent) / 100)) * item.quantity;
+    }, 0) / 100;
+    const kind = !savings ? "none" : code || saved ? "code" : paired ? "bundle" : "personal";
     const total = subtotal - savings;
     if (url.pathname.endsWith("/quote_store_order")) {
       sendJson(response, [{ item_subtotal: subtotal, savings, merchandise_total: total,

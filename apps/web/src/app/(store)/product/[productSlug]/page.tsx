@@ -1,3 +1,5 @@
+import { ProductPrice } from "../../../../components/storefront/product-price";
+import { getAccountPricing } from "../../../../lib/account-pricing-server";
 import { ProductCommunity } from "../../../../components/community/product-community";
 import { getProductFacts } from "../../../../lib/product-facts";
 import { productFactKeys, productFactLabels } from "../../../../lib/product-facts-model";
@@ -22,12 +24,6 @@ import { WishlistButton } from "../../../../components/storefront/wishlist-butto
 type ProductPageProps = {
   params: Promise<{ productSlug: string }>;
 };
-
-const priceFormatter = new Intl.NumberFormat("uk-UA", {
-  currency: "UAH",
-  maximumFractionDigits: 2,
-  style: "currency",
-});
 
 function descriptionText(description: string, name: string) {
   const normalized = description.trim().replace(/\s+/g, " ");
@@ -150,10 +146,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <h1 id="product-title">{product.name}</h1>
 
           <div className="product-detail-price">
-            <strong>{priceFormatter.format(product.price)}</strong>
-            {product.originalPrice ? (
-              <del>{priceFormatter.format(product.originalPrice)}</del>
-            ) : null}
+            <ProductPrice price={product.price} originalPrice={product.originalPrice}
+              percent={(await getAccountPricing()).percent} excluded={product.excludeFromDiscounts} />
           </div>
 
           <div className="product-detail-statuses">
@@ -185,6 +179,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 inStock: product.inStock,
                 name: product.name,
                 price: product.price,
+                excludeFromDiscounts: product.excludeFromDiscounts,
                 slug: product.slug,
                 stockQuantity: product.stockQuantity,
               }}

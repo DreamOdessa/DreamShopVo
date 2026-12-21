@@ -161,6 +161,7 @@ export function ProductForm({ categories }: ProductFormProps) {
         </label>
       </div>
 
+      <input name="discountExclusionPresent" type="hidden" value="1" />
       <div className="admin-checks">
         <label>
           <input defaultChecked name="isActive" type="checkbox" />
@@ -177,6 +178,10 @@ export function ProductForm({ categories }: ProductFormProps) {
         <label>
           <input name="isPopular" type="checkbox" />
           Популярний
+        </label>
+        <label>
+          <input name="excludeFromDiscounts" type="checkbox" />
+          Не застосовувати знижки
         </label>
       </div>
 

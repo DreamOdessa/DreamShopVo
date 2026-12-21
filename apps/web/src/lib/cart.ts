@@ -1,3 +1,5 @@
+import { discountedUnitPrice, normalizeDiscountPercent } from "./account-pricing";
+
 export const MAX_CART_LINES = 50;
 export const MAX_CART_QUANTITY = 99;
 
@@ -7,6 +9,7 @@ export type CartProduct = {
   inStock: boolean;
   name: string;
   price: number;
+  excludeFromDiscounts?: boolean;
   slug: string;
   stockQuantity: number | null;
 };
@@ -32,9 +35,13 @@ export function cartSubtotal(items: CartItem[]) {
 
 export function cartTotals(items: CartItem[], discountPercent: number) {
   const subtotal = cartSubtotal(items);
-  const percent = Number.isFinite(discountPercent) ? Math.min(100, Math.max(0, discountPercent)) : 0;
-  const discount = Math.round(subtotal * percent) / 100;
-  return { subtotal, percent, discount, total: Math.max(0, subtotal - discount) };
+  const percent = normalizeDiscountPercent(discountPercent);
+  const total = items.reduce((cents, item) => {
+    if (!item.inStock) return cents;
+    const unit = discountedUnitPrice(item.price, percent, item.excludeFromDiscounts);
+    return cents + Math.round(unit * 100) * item.quantity;
+  }, 0) / 100;
+  return { subtotal, percent, discount: Math.round((subtotal - total) * 100) / 100, total };
 }
 
 export function restoreMissingCartItems(items: CartItem[], removed: CartItem[]) {
@@ -60,6 +67,7 @@ export function cartItemsMatch(first: CartItem[], second: CartItem[]) {
         item.inStock === other.inStock &&
         item.name === other.name &&
         item.price === other.price &&
+        Boolean(item.excludeFromDiscounts) === Boolean(other.excludeFromDiscounts) &&
         item.quantity === other.quantity &&
         item.slug === other.slug &&
         item.stockQuantity === other.stockQuantity

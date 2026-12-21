@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { cartSubtotal, MAX_CART_QUANTITY, type CartItem } from "../../lib/cart";
+import { readCartAccountPricing } from "../../app/(store)/cart/actions";
+import { noAccountPricing } from "../../lib/account-pricing";
+import { cartTotals, MAX_CART_QUANTITY, type CartItem } from "../../lib/cart";
 import { publicMediaUrl } from "../../lib/media-url";
 import { useCart } from "./cart-provider";
 import { useCartInventorySync } from "./use-cart-inventory-sync";
@@ -20,6 +22,7 @@ const price = new Intl.NumberFormat("uk-UA", {
 export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: boolean) => void }) {
   const { hydrated, items, updateQuantity, removeItem, restoreItems } = useCart();
   const inventory = useCartInventorySync();
+  const [pricing, setPricing] = useState(noAccountPricing);
   const [removed, setRemoved] = useState<CartItem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -45,8 +48,18 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void readCartAccountPricing().then((value) => {
+      if (active) setPricing(value);
+    }).catch(() => { /* Full cart can retry pricing. */ });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (removed) undoButton.current?.focus({ preventScroll: true });
   }, [removed]);
+
+  const totals = cartTotals(items, inventory.status === "ready" ? pricing.percent : 0);
 
   return (
     <dialog ref={dialog} id={id} className={styles.drawer} aria-labelledby={`${id}-title`}
@@ -134,7 +147,8 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
 
         <footer className={styles.footer}>
           {hydrated && items.length ? <>
-            <p className={styles.subtotal}><span>Товари, без знижок</span><strong>{price.format(cartSubtotal(items))}</strong></p>
+            {totals.discount > 0 ? <p className={styles.subtotal}><span>{pricing.label}</span><span>−{price.format(totals.discount)}</span></p> : null}
+            <p className={styles.subtotal}><span>{totals.discount > 0 ? "Товари зі знижкою" : "Товари, без знижок"}</span><strong>{price.format(totals.total)}</strong></p>
             {hasUnavailable ? <p className={styles.note}>Видаліть недоступні товари, щоб продовжити.</p> : null}
           </> : null}
           <div className={styles.actions}>

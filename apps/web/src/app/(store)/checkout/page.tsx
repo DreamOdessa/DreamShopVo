@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CheckoutForm } from "../../../components/storefront/checkout-form";
 import { CheckoutProgress } from "../../../components/storefront/checkout-progress";
+import { getAccountPricing } from "../../../lib/account-pricing-server";
 import { getApiUrl } from "../../../lib/env";
 import { isStoreBundlesEnabled, storePromotionsEnabled } from "../../../lib/store-promotions";
 import { createClient } from "../../../lib/supabase/server";
@@ -17,7 +18,6 @@ export const metadata: Metadata = {
 
 type Profile = {
   contact_phone: string | null;
-  discount_percent: number;
   first_name: string;
   last_name: string | null;
   phone: string | null;
@@ -44,10 +44,10 @@ export default async function CheckoutPage() {
     redirect("/auth?next=/checkout");
   }
 
-  const [profileResult, addressResult] = await Promise.all([
+  const [profileResult, addressResult, pricing] = await Promise.all([
     supabase
       .from("profiles")
-      .select("first_name,last_name,phone,contact_phone,discount_percent")
+      .select("first_name,last_name,phone,contact_phone")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -58,6 +58,7 @@ export default async function CheckoutPage() {
       .eq("user_id", userId)
       .eq("is_default", true)
       .maybeSingle(),
+    getAccountPricing(),
   ]);
 
   if (profileResult.error || addressResult.error) {
@@ -80,7 +81,7 @@ export default async function CheckoutPage() {
         apiUrl={getApiUrl()}
         promotionsEnabled={storePromotionsEnabled()}
         manualPromoInput={isStoreBundlesEnabled()}
-        discountPercent={Number(profile?.discount_percent ?? 0)}
+        discountPercent={pricing.percent}
         initialAddress={
           address
             ? {

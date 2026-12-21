@@ -19,6 +19,7 @@ type ProductEditFormProps = {
   product: {
     categoryId: string;
     description: string;
+    excludeFromDiscounts: boolean;
     id: string;
     ingredients: string[];
     inStock: boolean;
@@ -119,6 +120,7 @@ export function ProductEditForm({
           }
         }}>
         <input name="productId" type="hidden" value={product.id} />
+        <input name="discountExclusionPresent" type="hidden" value="1" />
 
         <div className="admin-form-grid">
           <label className="auth-field">
@@ -289,6 +291,14 @@ export function ProductEditForm({
               type="checkbox"
             />
             Популярний
+          </label>
+          <label>
+            <input
+              defaultChecked={product.excludeFromDiscounts}
+              name="excludeFromDiscounts"
+              type="checkbox"
+            />
+            Не застосовувати знижки
           </label>
         </div>
 

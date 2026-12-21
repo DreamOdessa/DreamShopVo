@@ -53,7 +53,7 @@ jobs:
       - name: Verify account-linked promo codes and administrator controls
         env:
           DREAMSHOP_PROMOTIONS_ENABLED: "true"
-        run: npm run test:e2e:chromium -- --workers=1 account-promotions.spec.ts
+        run: npm run test:e2e:chromium -- --workers=1 account-promotions.spec.ts account-pricing.spec.ts
       - name: Verify opt-in legacy bundle flows
         env:
           DREAMSHOP_PROMOTIONS_ENABLED: "true"
@@ -123,6 +123,6 @@ jobs:
           done
       - name: Verify row-level security and new storefront functions
         run: |
-          for test_file in admin_media_reorder.sql loyalty_smoke.sql community_smoke.sql promotions_smoke.sql claimed_promotions_smoke.sql business_applications_smoke.sql store_editorial_smoke.sql store_editorial_menu_items_smoke.sql rls_smoke.sql; do
+          for test_file in admin_media_reorder.sql loyalty_smoke.sql community_smoke.sql promotions_smoke.sql claimed_promotions_smoke.sql business_applications_smoke.sql store_editorial_smoke.sql store_editorial_menu_items_smoke.sql product_discount_exclusions_smoke.sql rls_smoke.sql; do
             psql -v ON_ERROR_STOP=1 -f "supabase/tests/$test_file"
           done

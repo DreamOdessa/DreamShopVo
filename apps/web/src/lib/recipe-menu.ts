@@ -80,6 +80,7 @@ function cartProduct(product: CatalogProduct): CartProduct {
     inStock: product.inStock,
     name: product.name,
     price: product.price,
+    excludeFromDiscounts: product.excludeFromDiscounts,
     slug: product.slug,
     stockQuantity: product.stockQuantity,
   };

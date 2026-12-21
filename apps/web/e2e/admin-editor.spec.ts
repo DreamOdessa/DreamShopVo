@@ -8,6 +8,7 @@ test("admin catalog exposes quick edits and bounded bulk choices", async ({ page
   await authenticateAsFixtureAdmin(context);
   await page.goto("/admin");
   const list = page.getByRole("region", { name: "Товари" });
+  await expect(list.getByRole("checkbox", { name: "Не застосовувати знижки" })).not.toBeChecked();
   await expect(list.getByRole("spinbutton", { name: "Ціна товару Мангові чипси" })).toHaveValue("180");
   await expect(list.getByRole("spinbutton", { name: "Залишок товару Мангові чипси" })).toHaveValue("9");
   await list.getByRole("checkbox", { name: "Вибрати Мангові чипси" }).check();
@@ -21,6 +22,9 @@ test("admin editor previews unsaved text and guards leaving without saving", asy
   await page.goto(`/admin/products/${productId}`);
   const editor = page.getByRole("region", { name: "Дані товару" });
   await expect(page.getByRole("button", { name: "Створити копію-чернетку" })).toBeVisible();
+  await expect(editor.getByRole("checkbox", { name: "Не застосовувати знижки" })).not.toBeChecked();
+  await editor.getByRole("checkbox", { name: "Не застосовувати знижки" }).check();
+  await expect(editor.getByText("Є незбережені зміни.")).toBeVisible();
   await editor.getByRole("textbox", { name: "Назва" }).fill("Перевірка чернетки");
   await expect(editor.getByText("Є незбережені зміни.")).toBeVisible();
   await editor.getByRole("button", { name: "Попередній перегляд картки" }).click();
@@ -32,6 +36,14 @@ test("admin editor previews unsaved text and guards leaving without saving", asy
   await dialog.dismiss();
   await attempt;
   await expect(page).toHaveURL(new RegExp(`/admin/products/${productId}`));
+});
+
+test("admin editor reflects the saved discount exclusion", async ({ page, context }) => {
+  await authenticateAsFixtureAdmin(context);
+  await page.goto("/admin/products/77777777-7777-4777-8777-777777777777");
+  const editor = page.getByRole("region", { name: "Дані товару" });
+  await expect(editor.getByRole("checkbox", { name: "Не застосовувати знижки" }))
+    .toBeChecked({ checked: process.env.DREAMSHOP_BUNDLES_ENABLED !== "true" });
 });
 
 test("admin dashboard shows waiting Telegram messages without reporting an empty queue", async ({ page, context }) => {

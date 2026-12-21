@@ -34,6 +34,7 @@ export type CatalogProduct = {
   name: string;
   organic: boolean;
   originalPrice: number | null;
+  excludeFromDiscounts: boolean;
   price: number;
   slug: string;
   stockQuantity: number | null;
@@ -71,6 +72,7 @@ type ProductRow = {
   name: string;
   organic: boolean;
   original_price: number | null;
+  exclude_from_discounts: boolean;
   price: number;
   slug: string;
   stock_quantity: number | null;
@@ -108,6 +110,7 @@ function mapProduct(row: ProductRow): CatalogProduct | null {
     name: row.name,
     organic: row.organic,
     originalPrice: row.original_price,
+    excludeFromDiscounts: row.exclude_from_discounts === true,
     price: row.price,
     slug: row.slug,
     stockQuantity: row.stock_quantity,
@@ -182,9 +185,9 @@ function escapedSearchPattern(value: string) {
 }
 
 const catalogProductSelection =
-  "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)";
+  "id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)";
 const catalogProductPageSelection =
-  "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey!inner(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)";
+  "id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey!inner(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)";
 
 function sortedProductQuery<T>(query: T, sort: CatalogSort) {
   const sortable = query as T & {
@@ -228,7 +231,7 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
   const [categoryResult, popularData] = await Promise.all([
     supabase.from("categories")
       .select(
-        "id,name,slug,description,show_in_showcase,media:category_media(object_key,alt_text,kind,mime_type),showcase_products:products!products_category_id_fkey(id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,media:product_media(object_key,alt_text,sort_order))",
+        "id,name,slug,description,show_in_showcase,media:category_media(object_key,alt_text,kind,mime_type),showcase_products:products!products_category_id_fkey(id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,media:product_media(object_key,alt_text,sort_order))",
       )
       .eq("is_active", true)
       .eq("showcase_products.is_active", true)
@@ -291,7 +294,7 @@ const getCachedCatalogProducts = unstable_cache(async (
   let query = supabase
     .from("products")
     .select(
-      "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
+      "id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
     )
     .eq("is_active", true)
     .limit(120);
@@ -492,7 +495,7 @@ const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,ingredients,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
+      "id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,ingredients,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
     )
     .eq("slug", slug)
     .eq("is_active", true)

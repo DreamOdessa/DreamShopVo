@@ -1,5 +1,6 @@
 "use server";
 
+import { getAccountPricing } from "../../../lib/account-pricing-server";
 import { firstProductPhoto } from "../../../lib/product-media";
 import type { CartProduct } from "../../../lib/cart";
 import { createClient } from "../../../lib/supabase/server";
@@ -26,7 +27,7 @@ export async function refreshCartProducts(
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name,slug,price,in_stock,stock_quantity,category:categories!products_category_id_fkey!inner(is_active),media:product_media(object_key,sort_order)",
+      "id,name,slug,price,exclude_from_discounts,in_stock,stock_quantity,category:categories!products_category_id_fkey!inner(is_active),media:product_media(object_key,sort_order)",
     )
     .eq("is_active", true)
     .eq("category.is_active", true)
@@ -46,10 +47,15 @@ export async function refreshCartProducts(
       inStock,
       name: product.name,
       price: product.price,
+      excludeFromDiscounts: product.exclude_from_discounts === true,
       slug: product.slug,
       stockQuantity: product.stock_quantity,
     };
   });
 
   return { products, status: "success" };
+}
+
+export async function readCartAccountPricing() {
+  return getAccountPricing();
 }

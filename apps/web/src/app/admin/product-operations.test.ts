@@ -11,7 +11,7 @@ vi.mock("../../lib/catalog-cache", () => ({ refreshCatalogCache: mock.refreshCat
 vi.mock("next/cache", () => ({ revalidatePath: mock.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mock.redirect }));
 
-import { bulkUpdateProducts, duplicateProductDraft, updateProductPrice } from "./actions";
+import { bulkUpdateProducts, createProduct, duplicateProductDraft, updateProduct, updateProductPrice } from "./actions";
 
 const state = { message: "", status: "idle" as const };
 const id = "22222222-2222-4222-8222-222222222222";
@@ -20,6 +20,20 @@ function payload(entries: Record<string, string>) {
   const data = new FormData();
   for (const [key, value] of Object.entries(entries)) data.set(key, value);
   return data;
+}
+
+function productForm() {
+  return payload({
+    productId: id,
+    categoryId: id,
+    name: "Манго",
+    slug: "mango",
+    price: "180",
+    sortOrder: "1",
+    stockQuantity: "9",
+    inStock: "on",
+    isActive: "on",
+  });
 }
 
 describe("safe catalog operations", () => {
@@ -65,12 +79,54 @@ describe("safe catalog operations", () => {
     expect(query.in).toHaveBeenCalledWith("id", [id]);
   });
 
+  it("creates discount-eligible products by default and respects an explicit exclusion", async () => {
+    const query = {
+      insert: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: { id: newId }, error: null }),
+    };
+    mock.getAdminContext.mockResolvedValue({ isAdmin: true, userId: id, supabase: { from: vi.fn().mockReturnValue(query) } });
+    const form = productForm();
+    form.set("discountExclusionPresent", "1");
+    await expect(createProduct(state, form)).rejects.toThrow(`redirect:/admin/products/${newId}`);
+    expect(query.insert).toHaveBeenLastCalledWith(expect.objectContaining({
+      name: "Манго", price: 180, stock_quantity: 9, exclude_from_discounts: false,
+    }));
+
+    form.set("excludeFromDiscounts", "on");
+    await expect(createProduct(state, form)).rejects.toThrow(`redirect:/admin/products/${newId}`);
+    expect(query.insert).toHaveBeenLastCalledWith(expect.objectContaining({ exclude_from_discounts: true }));
+  });
+
+  it("persists both exclusion settings and preserves older admin submissions", async () => {
+    const query = {
+      update: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { id }, error: null }),
+    };
+    mock.getAdminContext.mockResolvedValue({ isAdmin: true, userId: id, supabase: { from: vi.fn().mockReturnValue(query) } });
+    const form = productForm();
+
+    await expect(updateProduct(state, form)).resolves.toMatchObject({ status: "success" });
+    expect(query.update.mock.lastCall?.[0]).not.toHaveProperty("exclude_from_discounts");
+
+    form.set("discountExclusionPresent", "1");
+    form.set("excludeFromDiscounts", "on");
+    await expect(updateProduct(state, form)).resolves.toMatchObject({ status: "success" });
+    expect(query.update).toHaveBeenLastCalledWith(expect.objectContaining({
+      exclude_from_discounts: true, category_id: id, stock_quantity: 9, is_active: true, price: 180,
+    }));
+
+    form.delete("excludeFromDiscounts");
+    await expect(updateProduct(state, form)).resolves.toMatchObject({ status: "success" });
+    expect(query.update).toHaveBeenLastCalledWith(expect.objectContaining({ exclude_from_discounts: false }));
+  });
+
   it("duplicates only selected attributes into a hidden draft without inventory", async () => {
     const query = {
       insert: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: {
         name: "Манго", slug: "манго", category_id: id, subcategory_id: null,
         description: "", ingredients: ["манго"], organic: false, original_price: null, price: 180, weight: "50 г",
+        exclude_from_discounts: true,
       }, error: null }),
       single: vi.fn().mockResolvedValue({ data: { id: newId }, error: null }),
     };
@@ -78,7 +134,7 @@ describe("safe catalog operations", () => {
     await expect(duplicateProductDraft(state, payload({ productId: id }))).rejects.toThrow(`redirect:/admin/products/${newId}`);
     expect(query.insert).toHaveBeenCalledWith(expect.objectContaining({
       name: "Манго (копія)", slug: expect.stringMatching(/^product-copy-/), price: 180,
-      stock_quantity: 0, in_stock: false, is_active: false, is_popular: false,
+      stock_quantity: 0, in_stock: false, is_active: false, is_popular: false, exclude_from_discounts: true,
     }));
   });
 });

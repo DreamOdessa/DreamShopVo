@@ -77,6 +77,7 @@ function validItem(value: unknown): CartItem | null {
     inStock: item.inStock,
     name: item.name.slice(0, 200),
     price,
+    excludeFromDiscounts: item.excludeFromDiscounts === true,
     quantity: Math.min(
       quantity,
       stockQuantity === null

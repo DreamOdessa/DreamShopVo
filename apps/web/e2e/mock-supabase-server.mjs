@@ -294,6 +294,41 @@ function hasBearerToken(request) {
   return Boolean(authorization?.startsWith("Bearer ") && authorization.split(".").length === 3);
 }
 
+function fixtureUser(request) {
+  if (!hasBearerToken(request)) return null;
+  try {
+    const [, jwt] = request.headers.authorization.split(" ");
+    const { sub } = JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
+    if (sub === fixtureAdmin.id) return fixtureAdmin;
+    if (sub === customerProfile.id) return {
+      ...fixtureAdmin,
+      email: customerProfile.email,
+      id: customerProfile.id,
+      app_metadata: { role: "customer" },
+      user_metadata: { first_name: customerProfile.first_name },
+    };
+  } catch {}
+  return null;
+}
+
+const reviewRows = [];
+const fixtureRestockSubscriptions = new Set();
+const communityFixture = process.env.DREAMSHOP_COMMUNITY_ENABLED === "1";
+let restockDelivered = false;
+const restockNotification = {
+  ...notification,
+  id: "b1000000-0000-4000-8000-000000000001",
+  order_id: null,
+  title: "Товар знову в наявності",
+  body: "Полуничні чипси знову в наявності.",
+  data: { kind: "product_restock", product_slug: "strawberry-chips" },
+};
+
+function fixtureError(response, status, code) {
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify({ code, message: "Fixture request rejected" }));
+}
+
 let accountClockFailures = 0;
 const fixturePromo = { label: "Персональний промокод", percent: 25, ends_at: null };
 let fixturePromoClaimed = false;
@@ -309,6 +344,22 @@ async function readJson(request) {
 const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
 
+  if (communityFixture && url.pathname === "/rest/v1/rpc/set_product_stock" && request.method === "POST") {
+    if (fixtureUser(request)?.id !== fixtureAdmin.id) return fixtureError(response, 403, "42501");
+    const { p_product_id, p_expected_stock, p_new_stock } = await readJson(request);
+    const product = products.find(({ id }) => id === p_product_id);
+    if (!product || product.stock_quantity !== p_expected_stock || !Number.isInteger(p_new_stock)) {
+      sendJson(response, false);
+      return;
+    }
+    const wasUnavailable = !product.in_stock;
+    product.stock_quantity = p_new_stock;
+    product.in_stock = p_new_stock > 0;
+    if (wasUnavailable && product.in_stock && fixtureRestockSubscriptions.delete(`${customerProfile.id}:${product.id}`)) restockDelivered = true;
+    sendJson(response, true);
+    return;
+  }
+
   if (url.pathname === "/media/fixture/chips.webp" || url.pathname === "/media/fixture/chips-2.webp") {
     const file = url.pathname.endsWith("chips-2.webp") ? "chips-2.webp" : "chips.webp";
     const bytes = await readFile(new URL(`../public/showcase/orange/${file}`, import.meta.url));
@@ -318,7 +369,79 @@ const mockSupabase = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/rest/v1/site_settings" && request.method === "GET") {
-    sendJson(response, []);
+    const flags = url.searchParams.get("key") ?? "";
+    sendJson(response, communityFixture && flags.includes("community.reviews") ? [
+      { key: "community.reviews", value: true },
+      { key: "community.review_photos", value: false },
+      { key: "community.restock", value: true },
+    ] : []);
+    return;
+  }
+
+  if (communityFixture && url.pathname === "/rest/v1/order_items" && url.searchParams.has("order.status")) {
+    if (fixtureUser(request)?.id === customerProfile.id && url.searchParams.get("product_id") === `eq.${products[0].id}`) {
+      if (reviewRows.some((row) => row.reviewer_id === customerProfile.id && row.product_id === products[0].id)) {
+        fixtureError(response, 400, "fixture_purchase_lookup_down");
+      } else sendJson(response, [{ id: 1, order: { id: order.id } }]);
+    } else sendJson(response, []);
+    return;
+  }
+
+  if (communityFixture && url.pathname === "/rest/v1/rpc/my_product_review") {
+    const user = fixtureUser(request);
+    const { p_product_id } = await readJson(request);
+    const own = user && reviewRows.find((row) => row.reviewer_id === user.id && row.product_id === p_product_id);
+    sendJson(response, own ? [{ id: own.id, moderation_status: own.moderation_status, has_photo: own.has_photo }] : []);
+    return;
+  }
+
+  if (communityFixture && url.pathname === "/rest/v1/product_reviews") {
+    const user = fixtureUser(request);
+    const isAdmin = user?.id === fixtureAdmin.id;
+    const productId = url.searchParams.get("product_id")?.replace(/^eq\./, "");
+    const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+    const status = url.searchParams.get("moderation_status")?.replace(/^eq\./, "");
+    const match = reviewRows.find((row) => row.id === id && (!status || row.moderation_status === status));
+    if (request.method === "POST") {
+      const data = await readJson(request);
+      if (user?.id !== customerProfile.id || data.product_id !== products[0].id) return fixtureError(response, 403, "42501");
+      if (reviewRows.some((row) => row.reviewer_id === user.id && row.product_id === data.product_id)) {
+        return fixtureError(response, 409, "23505");
+      }
+      reviewRows.push({ ...data, reviewer_id: user.id, created_at: "2026-12-21T00:00:00Z", moderation_status: "pending" });
+      sendJson(response, []);
+    } else if (request.method === "PATCH") {
+      const data = await readJson(request);
+      if (!isAdmin || !match) return fixtureError(response, 403, "42501");
+      match.moderation_status = data.moderation_status;
+      sendJson(response, { id: match.id });
+    } else if (request.method === "DELETE") {
+      if (!match || match.reviewer_id !== user?.id) return fixtureError(response, 403, "42501");
+      reviewRows.splice(reviewRows.indexOf(match), 1);
+      sendJson(response, { id: match.id });
+    } else {
+      const rows = reviewRows.filter((row) => (isAdmin || row.moderation_status === "published") &&
+        (!status || row.moderation_status === status) && (!productId || row.product_id === productId) && (!id || row.id === id));
+      sendJson(response, rows);
+    }
+    return;
+  }
+
+  if (communityFixture && url.pathname === "/rest/v1/product_restock_subscriptions") {
+    const user = fixtureUser(request);
+    if (user?.id !== customerProfile.id) return fixtureError(response, 403, "42501");
+    const productId = request.method === "POST" ? (await readJson(request)).product_id
+      : url.searchParams.get("product_id")?.replace(/^eq\./, "");
+    const key = `${user.id}:${productId}`;
+    if (request.method === "POST") {
+      if (productId !== products[1].id) return fixtureError(response, 403, "42501");
+      if (fixtureRestockSubscriptions.has(key)) return fixtureError(response, 409, "23505");
+      fixtureRestockSubscriptions.add(key);
+      sendJson(response, []);
+    } else if (request.method === "DELETE") {
+      fixtureRestockSubscriptions.delete(key);
+      sendJson(response, []);
+    } else sendJson(response, fixtureRestockSubscriptions.has(key) ? [{ product_id: productId }] : []);
     return;
   }
 
@@ -424,6 +547,11 @@ const mockSupabase = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/rest/v1/notifications") {
+    if (communityFixture) {
+      const user = fixtureUser(request);
+      sendJson(response, user?.id === customerProfile.id && restockDelivered ? [restockNotification] : []);
+      return;
+    }
     sendJson(response, [notification]);
     return;
   }
@@ -575,8 +703,8 @@ const mockSupabase = createServer(async (request, response) => {
     return;
   }
 
-  if (url.pathname === "/auth/v1/user" && hasBearerToken(request)) {
-    sendJson(response, fixtureAdmin);
+  if (url.pathname === "/auth/v1/user" && fixtureUser(request)) {
+    sendJson(response, fixtureUser(request));
     return;
   }
 

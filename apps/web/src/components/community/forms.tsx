@@ -40,11 +40,11 @@ export function ReviewForm({ product, photos }: { product: Product; photos: bool
   </form>;
 }
 
-export function WithdrawReview({ product }: { product: Product }) {
+export function WithdrawReview({ product, hasPhoto }: { product: Product; hasPhoto: boolean }) {
   const [state, action, pending] = useActionState(removeOwnReview, initial);
   return <form action={action} aria-label="Видалити свій відгук">
     <ProductFields product={product} />
-    <label><input type="checkbox" name="confirm" required /> Підтверджую видалення відгуку та фото.</label>
+    <label><input type="checkbox" name="confirm" required /> {hasPhoto ? "Підтверджую видалення відгуку та фото." : "Підтверджую видалення відгуку."}</label>
     <button type="submit" className="store-primary-action" disabled={pending}>Видалити відгук</button>
     <Message state={state} />
   </form>;

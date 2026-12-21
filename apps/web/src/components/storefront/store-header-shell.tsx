@@ -169,7 +169,8 @@ export function StoreHeaderShell() {
               aria-hidden
               width={70}
               height={40}
-              priority
+              loading="eager"
+              fetchPriority="low"
             />
             <span>DreamShop</span>
           </Link>

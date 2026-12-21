@@ -25,6 +25,7 @@ import {
   type OrderStatus,
 } from "../../lib/orders";
 import { storePromotionsEnabled, withStorePromotions } from "../../lib/store-promotions";
+import type { Json } from "../../lib/supabase/database.types";
 import { createClient } from "../../lib/supabase/server";
 import { isFutureJwtError } from "../../lib/supabase/fetch";
 import { isTelegramAuthEmail } from "../../lib/auth/telegram";
@@ -62,12 +63,21 @@ type Profile = {
 
 type AccountNotification = {
   body: string;
+  data: Json;
   created_at: string;
   id: string;
   order_id: string | null;
   read_at: string | null;
   title: string;
 };
+
+function notificationTarget({ data, order_id }: AccountNotification) {
+  if (order_id) return { href: `/orders/${order_id}`, label: "Відкрити замовлення" };
+  if (!data || typeof data !== "object" || Array.isArray(data) || data.kind !== "product_restock") return null;
+  const slug = data.product_slug;
+  if (typeof slug !== "string" || slug.length > 180 || slug === "." || slug === ".." || !/^[\p{L}\p{N}_.-]+$/u.test(slug)) return null;
+  return { href: `/product/${encodeURIComponent(slug)}`, label: "Переглянути товар" };
+}
 
 type SavedAddress = {
   city: string;
@@ -158,7 +168,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       .limit(20),
     supabase
       .from("notifications")
-      .select("id,title,body,order_id,read_at,created_at")
+      .select("id,title,body,order_id,read_at,created_at,data")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(20),
@@ -482,7 +492,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       >
         <div className="account-section-heading">
           <h2 id="notifications-title">Сповіщення</h2>
-          <p>Оновлення щодо ваших замовлень.</p>
+          <p>Оновлення щодо замовлень і наявності товарів.</p>
           {unreadNotifications ? (
             <form action={markAllNotificationsRead}>
               <button className="account-mark-all-button" type="submit">
@@ -500,7 +510,9 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
               <Link href="/account#notifications">Повторити</Link>
             </div>
           ) : notifications.length ? (
-            notifications.map((notification) => (
+            notifications.map((notification) => {
+              const target = notificationTarget(notification);
+              return (
               <article
                 className={`account-notification-row${
                   notification.read_at ? "" : " is-unread"
@@ -520,18 +532,18 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                   </time>
                 </div>
                 <div className="account-notification-actions">
-                  {notification.order_id ? (
+                  {target ? (
                     <Link
                       className="admin-row-button"
-                      href={`/orders/${notification.order_id}`}
-                      title="Відкрити замовлення"
+                      href={target.href}
+                      title={target.label}
                     >
                       <ArrowUpRight
                         aria-hidden
                         size={17}
                         strokeWidth={1.8}
                       />
-                      <span className="sr-only">Відкрити замовлення</span>
+                      <span className="sr-only">{target.label}</span>
                     </Link>
                   ) : null}
                   {!notification.read_at ? (
@@ -553,7 +565,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                   ) : null}
                 </div>
               </article>
-            ))
+              );
+            })
           ) : (
             <div className="account-notifications-empty">
               <BellOff aria-hidden size={25} strokeWidth={1.5} />

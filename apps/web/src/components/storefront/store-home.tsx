@@ -25,12 +25,13 @@ export async function StoreHome() {
       <section className="store-home-hero" aria-labelledby="store-home-title">
         <div className="store-home-hero-content">
           <div className="store-home-emblem">
+            {/* Match the emblem widths in storefront.css to pick the right image source. */}
             <Image
               alt="DreamShop"
               className="store-home-hero-logo"
               height={945}
               preload
-              sizes="(max-width: 520px) 84vw, (max-width: 900px) 56vw, 600px"
+              sizes="(max-width: 760px) min(84vw, 530px, 67svh), min(600px, 55vw, 69svh)"
               src="/logo.png"
               width={1483}
             />

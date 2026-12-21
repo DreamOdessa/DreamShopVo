@@ -72,6 +72,7 @@ export async function removeOwnReview(_state: CommunityResult, formData: FormDat
   const { client, userId } = await getCommunityAccount();
   if (!userId) return fail("Увійдіть, щоб видалити відгук.");
   const result = await client.rpc("my_product_review", { p_product_id: product.productId });
+  if (result.error) return fail("Не вдалося завантажити відгук. Спробуйте ще раз.");
   const review = result.data?.[0];
   if (!review) return fail("Відгук не знайдено.");
   if (formData.get("confirm") !== "on") return fail("Підтвердьте видалення відгуку.");

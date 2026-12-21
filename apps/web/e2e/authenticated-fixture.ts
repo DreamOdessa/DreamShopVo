@@ -14,36 +14,45 @@ function encodeJson(value: unknown) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
-function fixtureAccessToken() {
+export const fixtureBuyer = {
+  ...fixtureAdmin,
+  app_metadata: { role: "customer" },
+  email: "customer@fixture.invalid",
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  user_metadata: { first_name: "Марія" },
+};
+
+function fixtureAccessToken(user: typeof fixtureAdmin) {
   const now = Math.floor(Date.now() / 1_000);
   const header = encodeJson({ alg: "HS256", typ: "JWT" });
   const payload = encodeJson({
     aal: "aal1",
-    app_metadata: fixtureAdmin.app_metadata,
-    aud: fixtureAdmin.aud,
-    email: fixtureAdmin.email,
+    app_metadata: user.app_metadata,
+    aud: user.aud,
+    email: user.email,
     exp: now + 86_400,
     iat: now,
-    role: fixtureAdmin.role,
-    sub: fixtureAdmin.id,
-    user_metadata: fixtureAdmin.user_metadata,
+    role: user.role,
+    sub: user.id,
+    user_metadata: user.user_metadata,
   });
 
   return `${header}.${payload}.${Buffer.from("fixture-signature").toString("base64url")}`;
 }
 
-export async function authenticateAsFixtureAdmin(
+async function authenticateFixture(
   context: BrowserContext,
+  user: typeof fixtureAdmin,
   baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3012",
 ) {
   const expiresAt = Math.floor(Date.now() / 1_000) + 86_400;
   const session = {
-    access_token: fixtureAccessToken(),
+    access_token: fixtureAccessToken(user),
     expires_at: expiresAt,
     expires_in: 86_400,
     refresh_token: "fixture-refresh-token",
     token_type: "bearer",
-    user: fixtureAdmin,
+    user,
   };
 
   await context.addCookies([
@@ -54,3 +63,8 @@ export async function authenticateAsFixtureAdmin(
     },
   ]);
 }
+
+export const authenticateAsFixtureAdmin = (context: BrowserContext, baseURL?: string) =>
+  authenticateFixture(context, fixtureAdmin, baseURL);
+export const authenticateAsFixtureBuyer = (context: BrowserContext, baseURL?: string) =>
+  authenticateFixture(context, fixtureBuyer, baseURL);

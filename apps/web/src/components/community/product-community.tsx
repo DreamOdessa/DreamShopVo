@@ -46,8 +46,9 @@ export async function ProductCommunity({ productId, productSlug, inStock }: Prop
           </li>)}
         </ul> : <p>Поки немає опублікованих відгуків.</p>}
       {!userId ? <Link href={login}>Увійти, щоб залишити відгук</Link>
-        : own?.error || purchase?.error ? <p role="alert">Не вдалося перевірити доступ до відгуків.</p>
-        : ownReview ? <><p>Ваш відгук: {status[ownReview.moderation_status]}.</p><WithdrawReview product={product} /></>
+        : own?.error ? <p role="alert">Не вдалося завантажити ваш відгук.</p>
+        : ownReview ? <><p>Ваш відгук: {status[ownReview.moderation_status]}.</p><WithdrawReview product={product} hasPhoto={ownReview.has_photo} /></>
+        : purchase?.error ? <p role="alert">Не вдалося перевірити право залишити відгук.</p>
         : purchase?.data?.length ? <ReviewForm product={product} photos={flags.photos} />
         : <p>Відгук можна залишити після доставки цього товару.</p>}
     </section> : null}

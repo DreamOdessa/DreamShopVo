@@ -648,7 +648,10 @@ test("narrow homepage keeps header and hero controls separated", async ({ page }
   expect(menuBox).not.toBeNull();
   expect(logoBox).not.toBeNull();
   expect(primaryBox).not.toBeNull();
-  expect((logoBox?.x ?? 0) - ((menuBox?.x ?? 0) + (menuBox?.width ?? 0))).toBeGreaterThanOrEqual(12);
+  await expect.poll(async () => {
+    const [menuBounds, logoBounds] = await Promise.all([menu.boundingBox(), logo.boundingBox()]);
+    return menuBounds && logoBounds ? logoBounds.x - menuBounds.x - menuBounds.width : -1;
+  }).toBeGreaterThanOrEqual(12);
   await expect(logo).toHaveAttribute("href", "/#page-top");
   await expect(page.locator(".store-home-scroll")).toHaveCount(0);
 
@@ -708,8 +711,12 @@ test("showcase keeps category media, label and destination in sync", async ({ pa
   await expect(page.getByRole("heading", { level: 1, name: "Фруктові чипси" })).toBeVisible();
 });
 
-test("mobile category swipe changes scene without trapping vertical scroll", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test("mobile category swipe changes scene without trapping vertical scroll", async ({ browser, browserName }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: browserName !== "firefox",
+  });
   try {
     await openPublicPage(page);
     const showcase = page.locator("#home-categories:visible");
@@ -717,12 +724,20 @@ test("mobile category swipe changes scene without trapping vertical scroll", asy
     const canvas = showcase.locator(".orange-category-showcase-canvas");
     const count = showcase.locator(".orange-category-showcase-step strong");
     const swipe = (x: number, y: number) => canvas.evaluate((element, end) => {
-      const createTouch = (clientX: number, clientY: number) =>
-        new Touch({ identifier: 1, target: element, clientX, clientY });
-      element.dispatchEvent(new TouchEvent("touchstart", { touches: [createTouch(260, 400)], bubbles: true }));
-      const move = new TouchEvent("touchmove", { touches: [createTouch(end.x, end.y)], bubbles: true, cancelable: true });
-      element.dispatchEvent(move);
-      element.dispatchEvent(new TouchEvent("touchend", { changedTouches: [createTouch(end.x, end.y)], bubbles: true }));
+      // WebKit can dispatch touch events but does not expose the Touch constructor.
+      const emit = (name: string, clientX: number, clientY: number) => {
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        const changed = [{ identifier: 1, target: element, clientX, clientY }];
+        Object.defineProperties(event, {
+          touches: { value: name === "touchend" ? [] : changed },
+          changedTouches: { value: changed },
+        });
+        element.dispatchEvent(event);
+        return event;
+      };
+      emit("touchstart", 260, 400);
+      const move = emit("touchmove", end.x, end.y);
+      emit("touchend", end.x, end.y);
       return move.defaultPrevented;
     }, { x, y });
     expect(await swipe(242, 260)).toBe(false);
@@ -884,4 +899,54 @@ test("the account order history filters recent orders and can reset", async ({ c
   await expect(history.getByRole("link", { name: "Відкрити замовлення №1042", exact: true })).toBeVisible();
   await history.getByRole("link", { name: "Усі", exact: true }).click();
   await expect(history.getByRole("link", { name: "Усі", exact: true })).toHaveAttribute("aria-current", "true");
+});
+
+test("Nova Poshta lookup switches from branches to lockers and handles an outage", async ({ context, page }) => {
+  test.setTimeout(25_000);
+  await authenticateAsFixtureAdmin(context);
+  await seedFixtureCart(page);
+  await page.route("**/delivery/nova-poshta/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const headers = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "authorization",
+      "access-control-allow-methods": "GET, OPTIONS",
+    };
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers });
+    } else if (url.pathname.endsWith("/cities")) {
+      const query = url.searchParams.get("q");
+      await route.fulfill(query === "Немає звʼязку"
+        ? { status: 503, headers, json: {} }
+        : { headers, json: { cities: [{ ref: "city-fixture", name: "Одеса" }] } });
+    } else {
+      expect(url.searchParams.get("cityRef")).toBe("city-fixture");
+      const locker = url.searchParams.get("type") === "locker";
+      await route.fulfill({ headers, json: { warehouses: [{
+        ref: locker ? "locker-fixture" : "branch-fixture",
+        kind: locker ? "locker" : "branch",
+        name: locker ? "Поштомат №99" : "Відділення №11",
+        number: locker ? "99" : "11",
+      }] } });
+    }
+  });
+
+  await openPublicPage(page, "/checkout");
+  await page.getByRole("button", { name: "Обрати зі списку" }).click();
+  const city = page.getByLabel("Місто або населений пункт", { exact: true });
+  await city.fill("Од");
+  await expect(page.locator("#nova-poshta-cities option")).toHaveAttribute("value", "Одеса");
+  await city.fill("Одеса");
+  await expect(page.locator("#nova-poshta-warehouses option")).toHaveAttribute("value", "Відділення №11");
+  await page.getByRole("button", { name: "Поштомат", exact: true }).click();
+  await expect(page.locator("#nova-poshta-warehouses option")).toHaveAttribute("value", "Поштомат №99");
+  await page.getByRole("combobox", { name: "Поштомат", exact: true }).fill("Поштомат №99");
+  await expect(page.getByText("Поштомат обрано.")).toBeVisible();
+
+  await city.fill("Немає звʼязку");
+  await expect(page.getByText("Не вдалося завантажити міста. Скористайтеся ручним введенням.")).toBeVisible();
+  await page.getByRole("button", { name: "Ввести вручну" }).click();
+  await expect(page.getByRole("textbox", { name: "Місто", exact: true })).toBeEditable();
+  await expect(page.getByRole("textbox", { name: "Поштомат", exact: true })).toBeEditable();
 });

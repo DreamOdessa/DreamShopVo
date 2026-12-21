@@ -42,10 +42,14 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:migration-boundary
       - run: npm test
-      - name: Install Chromium for storefront checks
-        run: npx playwright install --with-deps chromium
+      - name: Install browsers for storefront checks
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify production fixture build and storefront flows
-        run: npm run test:e2e:chromium
+        run: npm run test:e2e:chromium -- --workers=2
+      - name: Smoke test Firefox and WebKit
+        run: >-
+          npm run test:e2e -- --project=firefox --project=webkit --workers=2
+          --grep "public storefront screens|home shortcuts|mobile category swipe|authenticated checkout|Nova Poshta lookup"
 
   cloudflare-worker:
     name: Cloudflare Worker

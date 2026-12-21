@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { getCatalogCategories, getStorefrontHomeCatalog } from "../../lib/catalog";
 
 import { CatalogSearchInput } from "./catalog-search-input";
+import { HomeAnchorTarget } from "./home-anchor-target";
 import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
 import styles from "./shop-journey.module.css";
@@ -65,10 +66,10 @@ async function StoreHomeCatalog() {
   if (home.status === "rejected") {
     console.error("DreamShop homepage catalog unavailable", home.reason);
     return (
-      <section className="store-home-section store-home-catalog-loading" id="home-products">
+      <HomeAnchorTarget className="store-home-section store-home-catalog-loading" id="home-products">
         <p>Не вдалося завантажити добірку товарів.</p>
         <a href="/">Спробувати ще раз</a>
-      </section>
+      </HomeAnchorTarget>
     );
   }
   const homeCatalog = home.value;
@@ -108,7 +109,7 @@ async function StoreHomeCatalog() {
         </section>
       )}
 
-      <section className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
+      <HomeAnchorTarget className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
           <div className="store-home-section-heading">
             <div>
@@ -135,7 +136,7 @@ async function StoreHomeCatalog() {
             <p className="store-home-empty">Товари незабаром з&apos;являться.</p>
           )}
         </div>
-      </section>
+      </HomeAnchorTarget>
     </>
   );
 }

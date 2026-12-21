@@ -404,6 +404,16 @@
     grid-row: auto;
   }
 
+  .store-footer-inner > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .store-footer-inner p,
+  .store-footer-nav a {
+    overflow-wrap: anywhere;
+  }
+
   .store-footer-nav {
     justify-content: flex-start;
   }
@@ -724,6 +734,10 @@
 
 .product-card-cart:hover:not(:disabled) {
   transform: translateY(-1px);
+}
+
+.product-card-cart:disabled {
+  color: var(--ds-muted);
 }
 
 .store-footer {

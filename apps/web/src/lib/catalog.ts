@@ -219,62 +219,69 @@ export type StorefrontHomeCatalog = {
 
 const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
   const supabase = createPublicClient();
-  const { data: categoryData, error: categoryError } = await supabase
-    .from("categories")
-    .select(
-      "id,name,slug,description,media:category_media(object_key,alt_text,kind)",
-    )
-    .eq("is_active", true)
-    .eq("show_in_showcase", true)
-    .order("sort_order")
-    .order("name")
-    .limit(8);
-
-  if (categoryError) {
-    throw new Error("Unable to load storefront showcase categories.");
-  }
-
-  const categories = (categoryData ?? []).map(mapCategory);
-  const categoryProductResults = await Promise.all(
-    categories.map(async (category) => {
-      let query = supabase
-        .from("products")
-        .select(catalogProductPageSelection)
-        .eq("category_id", category.id)
+  // Start the independent popular-products read alongside the showcase reads.
+  const [categoryProductResults, popularData] = await Promise.all([
+    (async () => {
+      const { data: categoryData, error: categoryError } = await supabase
+        .from("categories")
+        .select(
+          "id,name,slug,description,media:category_media(object_key,alt_text,kind)",
+        )
         .eq("is_active", true)
-        .eq("category.is_active", true)
-        .limit(4);
+        .eq("show_in_showcase", true)
+        .order("sort_order")
+        .order("name")
+        .limit(8);
 
-      query = sortedProductQuery(query, "featured");
-      const { data, error } = await query;
-
-      if (error) {
-        throw new Error("Unable to load storefront showcase products.");
+      if (categoryError) {
+        throw new Error("Unable to load storefront showcase categories.");
       }
 
-      return {
-        category,
-        products: (data ?? [])
-          .map(mapProduct)
-          .filter((product): product is CatalogProduct => Boolean(product)),
-      };
-    }),
-  );
+      const categories = (categoryData ?? []).map(mapCategory);
+      return Promise.all(
+        categories.map(async (category) => {
+          let query = supabase
+            .from("products")
+            .select(catalogProductPageSelection)
+            .eq("category_id", category.id)
+            .eq("is_active", true)
+            .eq("category.is_active", true)
+            .limit(4);
 
-  let popularQuery = supabase
-    .from("products")
-    .select(catalogProductPageSelection)
-    .eq("is_active", true)
-    .eq("is_popular", true)
-    .eq("category.is_active", true)
-    .limit(8);
+          query = sortedProductQuery(query, "featured");
+          const { data, error } = await query;
 
-  popularQuery = sortedProductQuery(popularQuery, "featured");
-  const { data: popularData, error: popularError } = await popularQuery;
+          if (error) {
+            throw new Error("Unable to load storefront showcase products.");
+          }
 
-  if (popularError) {
-    throw new Error("Unable to load popular storefront products.");
-  }
+          return {
+            category,
+            products: (data ?? [])
+              .map(mapProduct)
+              .filter((product): product is CatalogProduct => Boolean(product)),
+          };
+        }),
+      );
+    })(),
+    (async () => {
+      let popularQuery = supabase
+        .from("products")
+        .select(catalogProductPageSelection)
+        .eq("is_active", true)
+        .eq("is_popular", true)
+        .eq("category.is_active", true)
+        .limit(8);
+
+      popularQuery = sortedProductQuery(popularQuery, "featured");
+      const { data: popularData, error: popularError } = await popularQuery;
+
+      if (popularError) {
+        throw new Error("Unable to load popular storefront products.");
+      }
+      return popularData;
+    })(),
+  ]);
 
   return {
     popularProducts: (popularData ?? [])

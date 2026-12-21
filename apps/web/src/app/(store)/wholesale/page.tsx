@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Coffee, GlassWater, Package } from "lucide-react";
-
-import { getCatalogCategories } from "../../../lib/catalog";
 import { storefrontMetadata } from "../../../lib/storefront-metadata";
 import styles from "../../../components/storefront/editorial.module.css";
 import { getAdminContext } from "../../../lib/auth/admin";
@@ -12,36 +9,12 @@ import { BusinessApplicationForm } from "./application-form";
 
 export const metadata: Metadata = storefrontMetadata({
   path: "/wholesale",
-  title: "Для барів, ресторанів та опту",
-  description: "Асортимент DreamShop для закладів і оптових покупців. Подайте заявку на постійну знижку для вашого закладу.",
+  title: "Співпраця для бізнесу",
+  description: "Розкажіть DreamShop про свій заклад і подайте заявку на постійну бізнес-знижку.",
 });
 
-const audiences = [
-  {
-    title: "Бари",
-    icon: GlassWater,
-    summary: "Сиропи для різних смакових основ та прикраси для подачі напоїв.",
-    categories: [["syropy", "syrups"], ["dlia-kokteiliv", "cocktail-garnish"]],
-  },
-  {
-    title: "Ресторани й кав’ярні",
-    icon: Coffee,
-    summary: "Фруктові чипси для десертів, напоїв і подачі на тарілці.",
-    categories: [["chips", "fruit-chips"]],
-  },
-  {
-    title: "Оптові покупці",
-    icon: Package,
-    summary: "Підберіть позиції з каталогу і складіть список потрібних обсягів.",
-    categories: [],
-  },
-];
-
 export default async function WholesalePage() {
-  const [categories, { isAdmin, userId, supabase }] = await Promise.all([
-    getCatalogCategories().catch(() => []),
-    getAdminContext(),
-  ]);
+  const { isAdmin, userId, supabase } = await getAdminContext();
   const current = userId && !isAdmin ? await supabase.from("business_applications")
     .select("id, venue_name, status, discount_percent, reviewer_note, created_at")
     .eq("user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle() : null;
@@ -50,39 +23,19 @@ export default async function WholesalePage() {
     <main className={`store-main ${styles.editorial}`}>
       <header className={`catalog-heading ${styles.intro}`}>
         <p>DreamShop для бізнесу</p>
-        <h1>Для барів, ресторанів та опту</h1>
-        <span>Розкажіть про свій заклад. Після схвалення постійна знижка діятиме на товари у вашому акаунті.</span>
+        <h1>Співпраця для бізнесу</h1>
+        <span>Розкажіть про свій заклад і що плануєте замовляти. Якщо схвалимо заявку, постійна знижка діятиме у вашому акаунті.</span>
       </header>
-
-      <div className={styles.audienceGrid}>
-        {audiences.map(({ title, summary, icon: Icon, categories: groups }) => {
-          const matches = groups.flatMap((slugs) => {
-            const category = slugs.flatMap((slug) => categories.filter((entry) => entry.slug === slug))[0];
-            return category ? [category] : [];
-          });
-          return (
-            <section className={styles.audienceCard} key={title}>
-              <Icon aria-hidden="true" size={28} strokeWidth={1.5} />
-              <h2>{title}</h2>
-              <p>{summary}</p>
-              <div className={styles.audienceLinks}>
-                {matches.length ? matches.map((category) => (
-                  <Link href={`/catalog/${encodeURIComponent(category.slug)}?available=1`} key={category.id}>{category.name}</Link>
-                )) : (
-                  <Link href="/catalog">Переглянути каталог</Link>
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
 
       <section id="business-application" className={styles.tradeRequest} aria-labelledby="business-application-title">
         <div>
           <p className={styles.kicker}>Співпраця з DreamShop</p>
           <h2 id="business-application-title">Заявка для бізнесу</h2>
-          <p>Команда розгляне інформацію про заклад. Якщо заявку схвалять, відсоток знижки з’явиться тут, а знижка застосовуватиметься автоматично під час оформлення.</p>
-          <Link href="/recipes">Переглянути ідеї подачі</Link>
+          <ol className={businessStyles.instructions}>
+            <li><strong>Увійдіть в акаунт.</strong> До нього буде прив’язана заявка й знижка.</li>
+            <li><strong>Заповніть анкету.</strong> Вкажіть назву, адресу й контакти. Опишіть, що продаєте, хто ваші клієнти та які товари й обсяги вам потрібні.</li>
+            <li><strong>Перевірте рішення тут.</strong> Якщо схвалимо заявку, покажемо ваш відсоток. Знижка діятиме автоматично під час оформлення.</li>
+          </ol>
         </div>
         <div className={businessStyles.panel}>
           {!userId ? (

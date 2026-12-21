@@ -1,0 +1,17 @@
+.panel {
+  border: 1px solid #d5dfdc;
+  border-radius: .75rem;
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  padding: .9rem;
+}
+.panel legend { font-weight: 700; padding-inline: .3rem; }
+.panel p { margin: 0; }
+.panel summary { cursor: pointer; font-weight: 700; padding-block: .55rem; }
+.results, .chosen { display: grid; gap: .5rem; list-style: none; padding: 0; margin: .6rem 0 0; }
+.results { max-height: 15rem; overflow: auto; padding: .2rem; }
+.results button { width: 100%; text-align: left; }
+.chosen li { display: grid; gap: .6rem; padding: .65rem; border: 1px solid #d5dfdc; border-radius: .5rem; }
+.photo { display: grid; justify-items: start; gap: .5rem; }
+.photo img { display: block; object-fit: cover; width: min(100%, 20rem); height: auto; aspect-ratio: 3 / 2; border-radius: .55rem; }

@@ -17,7 +17,7 @@ test("buyer submits to admin, sees rejection, reapplies and receives a permanent
     await entry.getByLabel("Адреса закладу").fill("вулиця Тестова, 21");
     await entry.getByLabel("Контактна особа").fill("Олена Тестова");
     await entry.getByLabel("Телефон").fill("+380001234567");
-    await entry.getByLabel("Хто ваші гості").fill("Відвідувачі кав’ярні");
+    await entry.getByLabel("Що ви продаєте і хто ваші клієнти").fill("Відвідувачі кав’ярні");
     await entry.getByLabel("Потрібні товари, обсяги та інші деталі").fill("Щомісяця 10 пачок");
     await entry.getByRole("checkbox").check();
     await entry.getByRole("button", { name: "Надіслати заявку" }).click();

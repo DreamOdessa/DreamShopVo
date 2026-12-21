@@ -274,7 +274,12 @@ function matchingProducts(searchParams) {
     ? idFilter.replace("eq.", "")
     : null;
 
+  const includedIds = idFilter?.startsWith("in.(") && idFilter.endsWith(")")
+    ? new Set(idFilter.slice(4, -1).split(","))
+    : null;
+
   return products.filter((product) => {
+    if (includedIds && !includedIds.has(product.id)) return false;
     if (categoryId && product.category_id !== categoryId.replace("eq.", "")) return false;
     if (isPopular && product.is_popular !== (isPopular === "eq.true")) return false;
     if (slug && product.slug !== slug.replace("eq.", "")) return false;
@@ -751,7 +756,7 @@ const mockSupabase = createServer(async (request, response) => {
     if (request.method !== "GET" && !admin) return fixtureError(response, 403, "42501");
     if (request.method === "POST") {
       const stamp = new Date().toISOString();
-      const item = { ...(await readJson(request)), id: `d4200000-0000-4000-8000-${String(++editorialSequence).padStart(12, "0")}`, created_at: stamp, updated_at: stamp };
+      const item = { photo_object_key: null, linked_products: [], ...(await readJson(request)), id: `d4200000-0000-4000-8000-${String(++editorialSequence).padStart(12, "0")}`, created_at: stamp, updated_at: stamp };
       editorialRows.push(item);
       sendJson(response, item);
     } else if (request.method === "PATCH") {

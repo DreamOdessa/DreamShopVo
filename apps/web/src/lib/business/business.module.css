@@ -186,3 +186,16 @@
   color: #fff;
   text-decoration: none;
 }
+
+.instructions {
+  display: grid;
+  gap: 0.8rem;
+  padding-inline-start: 1.35rem;
+  padding-inline-end: 0;
+  margin: 1rem 0 0;
+  line-height: 1.55;
+}
+
+.instructions strong {
+  font-weight: 700;
+}

@@ -3,17 +3,23 @@
 import { useActionState, useState } from "react";
 import type { EditorialEntry } from "../../../lib/store-editorial";
 import { removeEditorial, saveEditorial } from "./actions";
+import { RecipeProductPicker } from "./recipe-product-picker";
+import { RecipeCoverEditor } from "./recipe-cover-editor";
+import type { IngredientLink, RecipeProductOption } from "./recipe-input";
 import { initialRecipeState } from "./recipe-state";
 
 type Category = { id: string; name: string };
 
-export function EditorialForm({ entry, created, categories }: { entry?: EditorialEntry; created: boolean; categories: Category[] }) {
+export function EditorialForm({ entry, created, categories, apiUrl, linkedOptions }: { entry?: EditorialEntry; created: boolean; categories: Category[]; apiUrl: string; linkedOptions: RecipeProductOption[] }) {
   const [state, action, pending] = useActionState(saveEditorial, created ? {
     status: "success" as const,
     message: entry?.published ? "Матеріал опубліковано." : "Чернетку збережено.",
   } : initialRecipeState);
   const [deletion, deleteAction, deleting] = useActionState(removeEditorial, initialRecipeState);
   const [confirmed, setConfirmed] = useState(false);
+  const [links, setLinks] = useState<IngredientLink[]>(entry?.linked_products ?? []);
+  const [photoKey, setPhotoKey] = useState(entry?.photo_object_key ?? "");
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [fields, setFields] = useState({
     kind: entry?.kind ?? "recipe",
     title: entry?.title ?? "",
@@ -42,7 +48,9 @@ export function EditorialForm({ entry, created, categories }: { entry?: Editoria
       </label>
       <label>Назва<input name="title" minLength={3} maxLength={100} required value={fields.title} onChange={(event) => change("title", event.target.value)} /></label>
       <label>Короткий опис<textarea name="description" minLength={3} maxLength={400} rows={3} required value={fields.description} onChange={(event) => change("description", event.target.value)} /></label>
-      <label>Інгредієнти (по одному на рядок)<textarea name="ingredients" maxLength={3000} rows={5} required={fields.kind === "recipe"} value={fields.ingredients} onChange={(event) => change("ingredients", event.target.value)} /></label>
+      <RecipeCoverEditor apiUrl={apiUrl} objectKey={photoKey} onChange={setPhotoKey} onBusy={setUploadingCover} disabled={pending || deleting} title={fields.title} />
+      <label>Інгредієнти (по одному на рядок)<textarea name="ingredients" maxLength={3000} rows={5} required={fields.kind === "recipe" && !links.length} value={fields.ingredients} onChange={(event) => change("ingredients", event.target.value)} /></label>
+      <RecipeProductPicker links={links} onChange={setLinks} initialOptions={linkedOptions} disabled={pending || deleting} />
       <label>Кроки приготування (по одному на рядок)<textarea name="steps" maxLength={5000} rows={5} required={fields.kind === "recipe"} value={fields.steps} onChange={(event) => change("steps", event.target.value)} /></label>
       <label>Ідея подачі<textarea name="servingTip" maxLength={650} rows={4} required={fields.kind === "serving"} value={fields.servingTip} onChange={(event) => change("servingTip", event.target.value)} /></label>
       <label>Категорія товарів (необов’язково)
@@ -57,7 +65,7 @@ export function EditorialForm({ entry, created, categories }: { entry?: Editoria
           <option value="yes">Опубліковано (видно покупцям)</option>
         </select>
       </label>
-      <button type="submit" className="admin-submit-button" disabled={pending || deleting}>
+      <button type="submit" className="admin-submit-button" disabled={pending || deleting || uploadingCover}>
         {pending ? "Збереження…" : fields.published === "yes" ? "Зберегти й опублікувати" : "Зберегти чернетку"}
       </button>
       <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>
@@ -68,7 +76,7 @@ export function EditorialForm({ entry, created, categories }: { entry?: Editoria
         <input type="hidden" name="id" value={entry.id} />
         <input type="hidden" name="updatedAt" value={updatedAt} />
         <label><input type="checkbox" name="confirmed" value="yes" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> Підтверджую остаточне видалення</label>
-        <button type="submit" className="admin-submit-button" disabled={!confirmed || deleting || pending}>Видалити остаточно</button>
+        <button type="submit" className="admin-submit-button" disabled={!confirmed || deleting || pending || uploadingCover}>Видалити остаточно</button>
         <p role={deletion.status === "error" ? "alert" : "status"}>{deletion.message}</p>
       </form>
     </details> : null}

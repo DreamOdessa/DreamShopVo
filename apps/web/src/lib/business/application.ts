@@ -6,14 +6,14 @@ export const businessApplicationStatuses = [
 
 export const businessApplicationFields = [
   { key: "venue_name", label: "Назва закладу", min: 2, max: 160 },
-  { key: "venue_type", label: "Тип закладу", min: 2, max: 100, placeholder: "Наприклад, ресторан, бар або кав’ярня" },
+  { key: "venue_type", label: "Тип закладу", min: 2, max: 100, placeholder: "Опишіть своїми словами" },
   { key: "city", label: "Місто", min: 2, max: 100, autoComplete: "address-level2" },
   { key: "address", label: "Адреса закладу", min: 4, max: 300, autoComplete: "street-address" },
   { key: "contact_name", label: "Контактна особа", min: 2, max: 160, autoComplete: "name" },
   { key: "contact_phone", label: "Телефон", min: 6, max: 40, type: "tel", autoComplete: "tel" },
   { key: "contact_email", label: "Електронна пошта", min: 0, max: 254, type: "email", autoComplete: "email" },
   { key: "website", label: "Сайт або соцмережі", min: 0, max: 500 },
-  { key: "audience", label: "Хто ваші гості", min: 2, max: 1000, multiline: true, placeholder: "Розкажіть коротко про аудиторію та формат закладу" },
+  { key: "audience", label: "Що ви продаєте і хто ваші клієнти", min: 2, max: 1000, multiline: true, placeholder: "Опишіть асортимент, формат роботи й аудиторію закладу" },
   { key: "notes", label: "Потрібні товари, обсяги та інші деталі", min: 0, max: 2000, multiline: true, placeholder: "Що плануєте замовляти і як часто?" },
 ] satisfies ReadonlyArray<{
   key: string;

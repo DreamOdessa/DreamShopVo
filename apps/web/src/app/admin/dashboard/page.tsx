@@ -191,7 +191,8 @@ export default async function AdminDashboardPage({ searchParams }: {
     .map((order) => order as RecentOrder);
   const stockProducts = stockResult.data ?? [];
   const integrationAvailable =
-    !integrationSummaryResult.error && !failedEventsResult.error;
+    !integrationSummaryResult.error && !failedEventsResult.error &&
+    Boolean(integrationSummaryResult.data?.[0]);
   const integrationSummary = ((integrationAvailable
     ? integrationSummaryResult.data?.[0]
     : null) ?? {
@@ -489,19 +490,19 @@ export default async function AdminDashboardPage({ searchParams }: {
             <dl className="admin-integration-metrics">
               <div>
                 <dt>Очікують</dt>
-                <dd>{integrationSummary.pending_count}</dd>
+                <dd>{integrationAvailable ? integrationSummary.pending_count : "—"}</dd>
               </div>
               <div>
                 <dt>Повторюються</dt>
-                <dd>{integrationSummary.retrying_count}</dd>
+                <dd>{integrationAvailable ? integrationSummary.retrying_count : "—"}</dd>
               </div>
               <div>
                 <dt>Потребують уваги</dt>
-                <dd>{integrationSummary.failed_count}</dd>
+                <dd>{integrationAvailable ? integrationSummary.failed_count : "—"}</dd>
               </div>
               <div>
                 <dt>Надіслано за 24 год.</dt>
-                <dd>{integrationSummary.processed_24h_count}</dd>
+                <dd>{integrationAvailable ? integrationSummary.processed_24h_count : "—"}</dd>
               </div>
             </dl>
 
@@ -542,6 +543,17 @@ export default async function AdminDashboardPage({ searchParams }: {
                     <IntegrationRetryForm eventId={event.id} />
                   </article>
                 ))}
+              </div>
+            ) : integrationSummary.failed_count > 0 ||
+                integrationSummary.pending_count > 0 ||
+                integrationSummary.retrying_count > 0 ? (
+              <div className="admin-integration-warning" role="status">
+                <AlertTriangle aria-hidden size={22} strokeWidth={1.6} />
+                <p>
+                  {integrationSummary.failed_count > 0
+                    ? "У черзі є повідомлення, що потребують уваги."
+                    : "Є повідомлення, які ще очікують надсилання."}
+                </p>
               </div>
             ) : (
               <div className="admin-integration-ok">

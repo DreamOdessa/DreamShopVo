@@ -180,8 +180,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         <main className="session-error-page">
           <section aria-labelledby="session-error-title" className="session-error-content">
             <p>Мій акаунт</p>
-            <h1 id="session-error-title">Акаунт ще завантажується</h1>
-            <span>Підтвердження сеансу триває довше, ніж зазвичай. Зачекайте кілька секунд і оновіть сторінку. Входити знову не потрібно.</span>
+            <h1 id="session-error-title">Не вдалося підтвердити сеанс</h1>
+            <span>Акаунт не відкрився. Спробуйте оновити сторінку. Якщо помилка повториться, зверніться до підтримки. Виходити з акаунта не потрібно.</span>
             <div className="session-error-actions">
               <a href={retryPath}>
                 <RotateCcw aria-hidden size={18} strokeWidth={1.8} />

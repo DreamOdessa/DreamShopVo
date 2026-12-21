@@ -33,3 +33,12 @@ test("admin editor previews unsaved text and guards leaving without saving", asy
   await attempt;
   await expect(page).toHaveURL(new RegExp(`/admin/products/${productId}`));
 });
+
+test("admin dashboard shows waiting Telegram messages without reporting an empty queue", async ({ page, context }) => {
+  await authenticateAsFixtureAdmin(context);
+  await page.goto("/admin/dashboard");
+  const monitor = page.getByRole("region", { name: "Інтеграції та Telegram" });
+
+  await expect(monitor.getByText("Є повідомлення, які ще очікують надсилання.")).toBeVisible();
+  await expect(monitor.getByText("Невідправлених повідомлень немає")).toHaveCount(0);
+});

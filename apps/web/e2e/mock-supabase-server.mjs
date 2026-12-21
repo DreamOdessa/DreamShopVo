@@ -507,7 +507,7 @@ const mockSupabase = createServer(async (request, response) => {
     sendJson(response, [{
       failed_count: 0,
       oldest_pending_at: null,
-      pending_count: 0,
+      pending_count: 2,
       processed_24h_count: 4,
       retrying_count: 0,
     }]);

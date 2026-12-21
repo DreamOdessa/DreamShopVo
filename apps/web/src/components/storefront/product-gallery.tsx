@@ -22,6 +22,8 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const dialog = useRef<HTMLDialogElement>(null);
   const expand = useRef<HTMLButtonElement>(null);
+  const nextArrow = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   const touch = useRef<{ identifier: number; x: number; y: number } | null>(null);
   const suppressClickUntil = useRef(0);
   const selectedIndex = index < images.length ? index : 0;
@@ -118,6 +120,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
         aria-label={fullscreen ? "Наступне фото у перегляді" : "Наступне фото"}
         className="product-gallery-arrow product-gallery-arrow-next"
         onClick={() => change(1)}
+        ref={fullscreen ? undefined : nextArrow}
         type="button"
       >
         <ChevronRight aria-hidden size={21} />
@@ -134,6 +137,8 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
         className={`product-gallery-main ${styles.galleryTouch}`}
         data-product-hero={productSlug}
         onKeyDown={onKeyDown}
+        ref={main}
+        tabIndex={-1}
         {...touchHandlers}
       >
         {selectedImage && !failed.has(selectedImage.url) ? (
@@ -154,7 +159,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
       </div>
 
       {hasMultipleImages ? (
-        <div className="product-gallery-thumbnails" aria-label="Фотографії товару">
+        <div className="product-gallery-thumbnails" role="group" aria-label="Фотографії товару">
           {images.map((image, i) => (
             <button
               aria-label={`Показати фото ${i + 1}`}
@@ -174,7 +179,7 @@ export function ProductGallery({ images, productName, productSlug }: ProductGall
       <dialog
         aria-label={`Фото товару: ${productName}`}
         className={styles.galleryDialog}
-        onClose={() => expand.current?.focus()}
+        onClose={() => (expand.current ?? nextArrow.current ?? main.current)?.focus()}
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}

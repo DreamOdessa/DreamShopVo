@@ -952,3 +952,17 @@ test("Nova Poshta lookup switches from branches to lockers and handles an outage
   await expect(page.getByRole("textbox", { name: "Місто", exact: true })).toBeEditable();
   await expect(page.getByRole("textbox", { name: "Поштомат", exact: true })).toBeEditable();
 });
+
+test("closing the image viewer restores keyboard focus when the photo fails", async ({ page }) => {
+  await page.route("**/media/fixture/chips-2.webp", (route) => route.fulfill({ status: 404, body: "" }));
+  await openPublicPage(page, "/product/mango-chips");
+
+  await page.getByRole("button", { name: "Відкрити фото: Мангові чипси" }).click();
+  const viewer = page.getByRole("dialog", { name: "Фото товару: Мангові чипси" });
+  await viewer.getByRole("button", { name: "Наступне фото у перегляді" }).click();
+  await expect(viewer.getByText("Не вдалося завантажити фото")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(viewer).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Наступне фото", exact: true })).toBeFocused();
+});

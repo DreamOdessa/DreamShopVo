@@ -50,6 +50,10 @@ jobs:
         env:
           DREAMSHOP_PROMOTIONS_ENABLED: "true"
         run: npm run test:e2e:chromium -- --workers=2 promotions.spec.ts
+      - name: Verify persistent account error on fixture data
+        env:
+          MOCK_ACCOUNT_CLOCK_MODE: persistent
+        run: npm run test:e2e:chromium -- --workers=1 account-clock.spec.ts
       - name: Smoke test Firefox and WebKit
         run: >-
           npm run test:e2e -- --project=firefox --project=webkit --workers=2

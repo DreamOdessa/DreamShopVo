@@ -15,7 +15,7 @@ test("persistent upstream clock error directs a page refresh, not another sign-i
   test.skip(mode !== "persistent", "Run with the persistent account clock fixture");
   await authenticateAsFixtureAdmin(context);
   await page.goto("/account?orders=active", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Акаунт ще завантажується", level: 1 })).toBeVisible({ timeout: 12000 });
+  await expect(page.getByRole("heading", { name: "Не вдалося підтвердити сеанс", level: 1 })).toBeVisible({ timeout: 12000 });
   await expect(page.getByRole("link", { name: "Оновити сторінку" })).toHaveAttribute("href", "/account?orders=active");
   await expect(page.getByRole("link", { name: "Увійти повторно" })).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("category motifs and links stay distinct while outgoing decoration uses its offsets", async ({ page }) => {
+test("category motifs and links stay distinct while outgoing decoration stays clipped", async ({ page }) => {
   await page.goto("/");
   const showcase = page.getByRole("region", { name: "Добірка категорій" });
   const active = showcase.locator("[data-showcase-scene].is-active");
@@ -11,7 +11,7 @@ test("category motifs and links stay distinct while outgoing decoration uses its
   // if the test browser takes more than a few frames to inspect the scene.
   await page.addStyleTag({ content: "[data-showcase-scene] * { animation-play-state: paused !important; }" });
   const captured = await showcase.evaluate((element) => new Promise<{
-    oldHidden: string | null; exitX: string; exitY: string;
+    oldHidden: string | null; clip: string; pointer: string;
     duration: string; direction: string | null;
   }>((resolve) => {
     const observer = new MutationObserver(() => {
@@ -22,8 +22,8 @@ test("category motifs and links stay distinct while outgoing decoration uses its
       const styles = getComputedStyle(accent);
       resolve({
         oldHidden: leaving.getAttribute("aria-hidden"),
-        exitX: styles.getPropertyValue("--orange-decoration-exit-x").trim(),
-        exitY: styles.getPropertyValue("--orange-decoration-exit-y").trim(),
+        clip: getComputedStyle(accent.parentElement!).clipPath,
+        pointer: styles.pointerEvents,
         duration: styles.animationDuration,
         direction: element.getAttribute("data-direction"),
       });
@@ -31,7 +31,8 @@ test("category motifs and links stay distinct while outgoing decoration uses its
     observer.observe(element, { childList: true, attributes: true, subtree: true });
     element.querySelector<HTMLButtonElement>('button[aria-label="Наступна категорія"]')?.click();
   }));
-  expect(captured).toEqual({ oldHidden: "true", exitX: "-58vw", exitY: "-42vh", duration: "0.12s", direction: "next" });
+  expect(captured).toMatchObject({ oldHidden: "true", pointer: "none", duration: "0.12s", direction: "next" });
+  expect(captured.clip).toMatch(/^inset\(/);
   await expect(active).toHaveAttribute("data-composition", "syrups");
   await expect(showcase.getByRole("link", { name: "Перейти до категорії Сиропи" })).toHaveAttribute("href", "/catalog/syrups");
   await expect(showcase.locator("[data-motion-phase=leaving]")).toHaveCount(0);

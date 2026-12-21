@@ -13,7 +13,7 @@ test("mobile admin opens product creation on demand and returns to the filtered 
     await page.goto(filteredHref, { waitUntil: "domcontentloaded" });
   });
 
-  const creation = page.getByText("Додати товар", { exact: true });
+  const creation = page.locator("summary").filter({ hasText: "Додати товар" });
   const details = page.locator("details").filter({ has: creation });
   await expect(details).not.toHaveAttribute("open", "");
   await creation.click();

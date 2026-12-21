@@ -38,16 +38,17 @@ test("mobile customer discount shows the saved percent and enables editing only 
   await authenticateAsFixtureAdmin(context);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/customers/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
-  const input = page.getByRole("spinbutton", { name: "Персональна знижка у відсотках" });
-  const save = page.getByRole("button", { name: "Зберегти знижку" });
+  const discount = page.getByRole("complementary");
+  const input = discount.getByRole("spinbutton", { name: "Персональна знижка у відсотках" });
+  const save = discount.getByRole("button", { name: "Зберегти знижку" });
   await expect(save).toBeDisabled();
-  await expect(page.getByText(/Збережено: .*%/)).toBeVisible();
+  await expect(discount.getByText(/Збережено: .*%/)).toBeVisible();
   expect((await save.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await input.fill("17.5");
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(page.getByText("Знижку збережено.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Збережено: 17,5%", { exact: true })).toBeVisible();
+  await expect(discount.getByText("Знижку збережено.", { exact: true })).toBeVisible();
+  await expect(discount.getByText("Збережено: 17,5%", { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
 });
 

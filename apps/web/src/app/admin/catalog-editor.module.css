@@ -74,3 +74,38 @@
     height: clamp(10rem, 58vw, 15rem);
   }
 }
+
+.sectionLinks a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius-field);
+  background: var(--ds-field-surface);
+  color: var(--ds-brand-strong);
+  font-size: var(--ds-type-label);
+  font-weight: 700;
+  text-decoration: none;
+}
+.sectionLinks a:hover { background: var(--ds-surface-muted); }
+.productExtras :global(.admin-inline-ops) { margin-block: 0 1rem; gap: .5rem; }
+.productExtras :global(.admin-submit-button) {
+  border: 1px solid var(--ds-field-border);
+  background: transparent;
+  color: var(--ds-brand-strong);
+  min-height: var(--ds-target);
+}
+.productExtras small { color: var(--ds-muted); }
+.saveBar button[type="button"] {
+  background: transparent;
+  color: var(--ds-brand-strong);
+  border: 1px solid var(--ds-field-border);
+}
+@media (max-width: 640px) {
+  .saveBar {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  }
+  .saveBar > p { grid-column: 1 / -1; margin: 0; font-size: .875rem; }
+  .saveBar > button { padding-inline: .5rem; white-space: normal; line-height: 1.2; }
+}

@@ -139,15 +139,12 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
               {!product.is_active && <p>Приховано з магазину</p>}
             </div>
           </header>
-          <DuplicateProductForm productId={product.id} />
-          <Link className="admin-row-button" href={`/admin/appearance/product-facts/${product.id}`}>
-            Дані на етикетці
-          </Link>
-
           <nav className={styles.sectionLinks} aria-label="Розділи редагування">
             <a href="#product-edit">Налаштування</a>
             <a href="#product-media">Зображення</a>
+            <Link href={`/admin/appearance/product-facts/${product.id}`}>Дані на етикетці</Link>
           </nav>
+          <div className={styles.productExtras}><DuplicateProductForm productId={product.id} /></div>
 
           <section className="admin-section" aria-labelledby="product-edit">
             <div className="admin-section-title">

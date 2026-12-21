@@ -8,7 +8,10 @@ test("admin catalog exposes quick edits and bounded bulk choices", async ({ page
   await authenticateAsFixtureAdmin(context);
   await page.goto("/admin");
   const list = page.getByRole("region", { name: "Товари" });
-  await expect(list.getByRole("checkbox", { name: "Не застосовувати знижки" })).not.toBeChecked();
+  const creation = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: "Додати товар" }) });
+  await creation.locator("summary").click();
+  await expect(creation.getByRole("checkbox", { name: "Не застосовувати знижки" })).not.toBeChecked();
+  await creation.locator("summary").click();
   await expect(list.getByRole("spinbutton", { name: "Ціна товару Мангові чипси" })).toHaveValue("180");
   await expect(list.getByRole("spinbutton", { name: "Залишок товару Мангові чипси" })).toHaveValue("9");
   await list.getByRole("checkbox", { name: "Вибрати Мангові чипси" }).check();

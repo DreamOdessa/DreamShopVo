@@ -341,6 +341,9 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString() || "{}");
 }
 
+const editorialRows = [];
+let editorialSequence = 0;
+
 const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
 
@@ -694,6 +697,36 @@ const mockSupabase = createServer(async (request, response) => {
       { order_count: 0, status: "pending" },
       { order_count: 0, status: "shipped" },
     ]);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/store_editorial_entries") {
+    const admin = fixtureUser(request)?.id === fixtureAdmin.id;
+    const params = url.searchParams;
+    const id = params.get("id")?.replace(/^eq\./, "");
+    const expected = params.get("updated_at")?.replace(/^eq\./, "");
+    const match = editorialRows.find((row) => row.id === id && (!expected || row.updated_at === expected));
+    if (request.method !== "GET" && !admin) return fixtureError(response, 403, "42501");
+    if (request.method === "POST") {
+      const stamp = new Date().toISOString();
+      const item = { ...(await readJson(request)), id: `d4200000-0000-4000-8000-${String(++editorialSequence).padStart(12, "0")}`, created_at: stamp, updated_at: stamp };
+      editorialRows.push(item);
+      sendJson(response, item);
+    } else if (request.method === "PATCH") {
+      if (!match) return sendJson(response, null);
+      Object.assign(match, await readJson(request), { updated_at: new Date().toISOString() });
+      sendJson(response, match);
+    } else if (request.method === "DELETE") {
+      if (!match) return sendJson(response, null);
+      editorialRows.splice(editorialRows.indexOf(match), 1);
+      sendJson(response, match);
+    } else {
+      const offset = Number(params.get("offset")) || 0;
+      const limit = Number(params.get("limit")) || 1000;
+      const rows = editorialRows.filter((row) => (admin || row.published) &&
+        (params.get("published") !== "eq.true" || row.published) && (!id || id === row.id)).reverse();
+      sendJson(response, rows.slice(offset, offset + limit));
+    }
     return;
   }
 

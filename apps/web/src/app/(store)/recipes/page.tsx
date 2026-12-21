@@ -4,15 +4,16 @@ import { ArrowUpRight, Citrus, Coffee, Leaf } from "lucide-react";
 
 import { getCatalogCategories, getCatalogProduct } from "../../../lib/catalog";
 import { storefrontMetadata } from "../../../lib/storefront-metadata";
+import { getEditorialPageNumber, getPublishedEditorial } from "../../../lib/store-editorial";
 import styles from "../../../components/storefront/editorial.module.css";
 
-export const metadata: Metadata = storefrontMetadata({
+const recipesMetadata = storefrontMetadata({
   path: "/recipes",
   title: "Рецепти та ідеї подачі",
   description: "Безалкогольні коктейлі, холодний чай та ідеї подачі з фруктовими чипсами й сиропами.",
 });
 
-const recipes = [
+const builtInRecipes = [
   {
     id: "lemon-sparkle",
     label: "Лимонний спритц",
@@ -63,34 +64,64 @@ const recipes = [
   },
 ] as const;
 
-export default async function RecipesPage() {
-  const productSlugs = Array.from(new Set(recipes.flatMap(({ products }) => [...products])));
-  const [categories, products] = await Promise.all([
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ page?: string }> }): Promise<Metadata> {
+  const { page } = await searchParams;
+  return page === undefined
+    ? recipesMetadata
+    : { ...recipesMetadata, robots: { index: false, follow: true } };
+}
+
+export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = getEditorialPageNumber((await searchParams).page);
+  const defaults = page === 1 ? builtInRecipes : [];
+  const productSlugs = Array.from(new Set(defaults.flatMap(({ products }) => [...products])));
+  const [categories, products, published] = await Promise.all([
     getCatalogCategories().catch(() => []),
     Promise.all(productSlugs.map(async (slug) => {
       const product = await getCatalogProduct(slug).catch(() => null);
       return { slug, product };
     })),
+    getPublishedEditorial(page).catch(() => ({ entries: [], hasMore: false, failed: true })),
   ]);
+
+  const articles = [...published.entries.map((entry) => {
+    const category = categories.find((item) => item.id === entry.category_id);
+    return {
+      id: `journal-${entry.id}`,
+      label: entry.title,
+      icon: entry.kind === "serving" ? Leaf : Citrus,
+      tone: entry.kind === "serving" ? "leaf" : "citrus",
+      kind: entry.kind,
+      description: entry.description,
+      ingredients: entry.ingredients,
+      steps: entry.steps,
+      serving: entry.serving_tip,
+      products: [],
+      categories: category ? [category.slug] : [],
+      categoryLabel: category?.name ?? "Переглянути каталог",
+    };
+  }), ...defaults.map((entry) => ({ ...entry, kind: "recipe" as const }))];
 
   return (
     <main className={`store-main ${styles.editorial}`}>
       <header className={`catalog-heading ${styles.intro}`}>
         <p>Журнал DreamShop</p>
         <h1>Рецепти та ідеї подачі</h1>
-        <span>Три безалкогольні напої на одну порцію: з пропорціями, ідеями прикрас і товарами з каталогу.</span>
+        <span>Рецепти напоїв і способи подачі з фруктовими чипсами, сиропами та прикрасами.</span>
       </header>
 
-      <nav className={styles.recipeIndex} aria-label="До рецепта">
-        {recipes.map(({ id, label }, index) => (
+      {articles.length ? <nav className={styles.recipeIndex} aria-label="До рецепта">
+        {articles.map(({ id, label }, index) => (
           <a href={`#${id}`} key={id}>
             <span aria-hidden>{String(index + 1).padStart(2, "0")}</span>{label}
           </a>
         ))}
-      </nav>
+      </nav> : null}
+      {published.failed ? <p>Не вдалося завантажити нові матеріали. Спробуйте оновити сторінку.</p> :
+        !articles.length ? <p>На цій сторінці немає матеріалів.</p> : null}
 
       <div className={styles.recipeList}>
-        {recipes.map(({ id, label, description, ingredients, steps, serving, products: picks, categories: slugs, categoryLabel, tone, icon: Icon }) => {
+        {articles.map(({ id, label, kind, description, ingredients, steps, serving, products: picks, categories: slugs, categoryLabel, tone, icon: Icon }) => {
           const product = picks.flatMap((slug) => {
             const match = products.find((entry) => entry.slug === slug)?.product;
             return match?.inStock ? [match] : [];
@@ -102,22 +133,23 @@ export default async function RecipesPage() {
                 <Icon aria-hidden="true" size={36} strokeWidth={1.5} />
                 <div>
                   <h2 id={`${id}-title`}>{label}</h2>
+                  {kind === "serving" ? <span className={styles.kicker}>Ідея подачі</span> : null}
                   <p>{description}</p>
                 </div>
               </header>
-              <div className={styles.recipeBody}>
-                <section aria-labelledby={`${id}-ingredients`}>
+              {ingredients.length || steps.length ? <div className={styles.recipeBody}>
+                {ingredients.length ? <section aria-labelledby={`${id}-ingredients`}>
                   <h3 id={`${id}-ingredients`}>Інгредієнти</h3>
-                  <ul>{ingredients.map((item) => <li key={item}>{item}</li>)}</ul>
-                </section>
-                <section aria-labelledby={`${id}-steps`}>
+                  <ul>{ingredients.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                </section> : null}
+                {steps.length ? <section aria-labelledby={`${id}-steps`}>
                   <h3 id={`${id}-steps`}>Приготування</h3>
-                  <ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
-                </section>
-              </div>
-              <p className={styles.serving}><strong>Ідея подачі.</strong> {serving}</p>
+                  <ol>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+                </section> : null}
+              </div> : null}
+              {serving ? <p className={styles.serving}><strong>Ідея подачі.</strong> {serving}</p> : null}
               <footer className={styles.pairings}>
-                <span className={styles.kicker}>До цього рецепта</span>
+                <span className={styles.kicker}>{kind === "recipe" ? "До цього рецепта" : "До цієї ідеї"}</span>
                 <div>
                   {product && (
                     <Link href={`/product/${encodeURIComponent(product.slug)}`}>{product.name}<ArrowUpRight aria-hidden size={15} /></Link>
@@ -133,6 +165,10 @@ export default async function RecipesPage() {
           );
         })}
       </div>
+      {page > 1 || published.hasMore ? <nav className={styles.recipeIndex} aria-label="Сторінки журналу">
+        {page > 1 ? <Link href={page === 2 ? "/recipes" : `/recipes?page=${page - 1}`}>Попередня сторінка</Link> : null}
+        {published.hasMore && page < 5000 ? <Link href={`/recipes?page=${page + 1}`}>Наступна сторінка</Link> : null}
+      </nav> : null}
       <Link className="store-primary-action" href="/catalog">До каталогу</Link>
     </main>
   );

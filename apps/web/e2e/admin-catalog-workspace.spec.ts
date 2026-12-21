@@ -73,7 +73,7 @@ test("mobile category editor previews the unpublished category and its link", as
   await expect(preview.getByRole("heading", { name: "Фруктові чипси" })).toBeVisible();
   await fields.getByRole("checkbox", { name: "Активна", exact: true }).uncheck();
   await expect(preview.getByText("Приховано в магазині")).toBeVisible();
-  await expect(fields.getByText("Не публікує приховану категорію.", { exact: false })).toBeVisible();
+  await expect(fields.getByText("Анімована вітрина не публікує приховану категорію.", { exact: false })).toBeVisible();
 });
 
 test("mobile product media reserves its preview while showing upload progress", async ({ page, context }) => {

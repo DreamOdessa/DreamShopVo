@@ -56,17 +56,24 @@ test("reduced-motion category change updates immediately without retaining an ou
   await expect(active.getByRole("heading", { name: "Сиропи" })).toHaveCSS("animation-name", "none");
 });
 
-test("desktop wheel advances the centered showcase and releases at the last item", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  const section = page.locator("#home-categories:visible");
-  await section.evaluate(el => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: "instant" }));
-  await expect(section).toHaveAttribute("data-in-view", "true");
-  await page.mouse.move(720, 480);
-  const before = await page.evaluate(() => scrollY);
-  await page.mouse.wheel(0, 120);
-  await expect(section.locator(".is-active[data-composition]")).toHaveAttribute("data-composition", "syrups");
-  await page.waitForTimeout(600);
-  await page.mouse.wheel(0, 120);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
-});
+for (const width of [390, 1440]) {
+  test(`native page scroll pins all seven scenes in both directions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const section = page.locator("#home-categories:visible");
+    const active = section.locator(".is-active[data-composition]");
+    const scenes = ["chips", "syrups", "powders", "sweets", "flowers", "tea", "garnish"];
+    const { start, distance } = await section.evaluate(el => ({
+      start: el.parentElement!.getBoundingClientRect().top + scrollY,
+      distance: el.parentElement!.offsetHeight - el.getBoundingClientRect().height,
+    }));
+    expect(distance).toBeGreaterThan(0);
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0]) {
+      await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), start + i * distance / 6);
+      await expect(active).toHaveAttribute("data-composition", scenes[i]);
+      expect(Math.abs((await section.boundingBox())!.y)).toBeLessThan(2);
+    }
+    await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), start + distance + 150);
+    await expect(page.locator("#home-products:visible")).toBeInViewport();
+  });
+}

@@ -218,27 +218,13 @@ function sortedProductQuery<T>(query: T, sort: CatalogSort) {
 
 export type StorefrontHomeCatalog = {
   popularProducts: CatalogProduct[];
-  showcaseCategories: Array<{
-    category: CatalogCategory;
-    products: CatalogProduct[];
-  }>;
+  categorySlugs: string[];
 };
 
 const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
   const supabase = createPublicClient();
-  // A single category read serves quick navigation and embeds up to four products per category.
   const [categoryResult, popularData] = await Promise.all([
-    supabase.from("categories")
-      .select(
-        "id,name,slug,description,show_in_showcase,media:category_media(object_key,alt_text,kind,mime_type),showcase_products:products!products_category_id_fkey(id,name,slug,description,price,original_price,exclude_from_discounts,weight,in_stock,stock_quantity,organic,media:product_media(object_key,alt_text,sort_order))",
-      )
-      .eq("is_active", true)
-      .eq("showcase_products.is_active", true)
-      .order("sort_order")
-      .order("name")
-      .order("sort_order", { referencedTable: "showcase_products" })
-      .order("created_at", { referencedTable: "showcase_products", ascending: false })
-      .limit(4, { referencedTable: "showcase_products" }),
+    supabase.from("categories").select("slug").eq("is_active", true).order("sort_order"),
     (async () => {
       let popularQuery = supabase
         .from("products")
@@ -264,21 +250,9 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
     popularProducts: (popularData ?? [])
       .map(mapProduct)
       .filter((product): product is CatalogProduct => Boolean(product)),
-    showcaseCategories: categories
-      .filter(({ show_in_showcase }) => show_in_showcase)
-      .slice(0, 8)
-      .map((row) => ({
-        category: mapCategory(row),
-        products: (row.showcase_products ?? []).map((product) => mapProduct({
-          ...product,
-          category: { id: row.id, name: row.name, slug: row.slug, is_active: true },
-        })).filter((product): product is CatalogProduct => Boolean(product)),
-      }))
-      .filter(({ products }) => products.length > 0),
+    categorySlugs: categories.map(({ slug }) => slug),
   } satisfies StorefrontHomeCatalog;
-}, [process.env.NEXT_PUBLIC_E2E_MOCK === "1" && process.env.DREAMSHOP_SHOWCASE_PREVIEW === "1"
-  ? "storefront-home-showcase-preview"
-  : "storefront-home-catalog-embedded"], {
+}, ["storefront-home-category-links-v1"], {
   revalidate: 300,
   tags: [CATALOG_CACHE_TAG],
 });

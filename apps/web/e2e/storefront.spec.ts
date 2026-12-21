@@ -358,7 +358,7 @@ test("showcase settings are admin-only and save permitted fixture changes", asyn
   await authenticateAsFixtureAdmin(context);
   await openPublicPage(page, "/admin/appearance");
   await expect(page.getByRole("heading", { name: "Оформлення магазину", level: 1 })).toBeVisible();
-  const form = page.getByRole("form", { name: "Вітрина: Фруктові чипси" });
+  const form = page.getByRole("form", { name: "Каталог: Фруктові чипси" });
   await form.getByLabel("Порядок").fill("2");
   await form.getByRole("button", { name: "Зберегти", exact: true }).click();
   await expect(form.getByRole("status")).toHaveText("Налаштування категорії збережено.");
@@ -771,11 +771,13 @@ test("showcase keeps category media, label and destination in sync", async ({ pa
   await expect(showcase.getByRole("heading", { name: "Сиропи" })).toBeVisible();
   const categoryLink = showcase.getByRole("link", { name: "Перейти до категорії", exact: true });
   await expect(categoryLink).toHaveAttribute("href", "/catalog/syrups");
-  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toHaveAttribute("aria-disabled", "false");
   await showcase.getByRole("link", { name: "До товарів" }).click();
   await expect(page).toHaveURL(/#home-products$/);
   await expect(page.getByRole("heading", { name: "Популярні товари" })).toBeInViewport();
 
+  await showcase.evaluate(el => window.scrollTo({ top: scrollY + el.parentElement!.getBoundingClientRect().top + (el.parentElement!.offsetHeight - el.getBoundingClientRect().height) / 6, behavior: "instant" }));
+  await expect(count).toHaveText("02");
   await showcase.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(count).toHaveText("01");

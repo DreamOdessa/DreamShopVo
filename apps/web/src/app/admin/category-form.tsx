@@ -77,10 +77,6 @@ export function CategoryForm() {
           <input defaultChecked name="isActive" type="checkbox" />
           Активна
         </label>
-        <label>
-          <input name="showInShowcase" type="checkbox" />
-          На головній
-        </label>
       </div>
 
       <div

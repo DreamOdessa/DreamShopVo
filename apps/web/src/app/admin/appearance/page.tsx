@@ -20,7 +20,7 @@ export default async function AppearancePage() {
   if (!isAdmin) redirect("/account");
 
   const [categoriesResult, popularResult, appearance] = await Promise.all([
-    supabase.from("categories").select("id,name,is_active,show_in_showcase,sort_order")
+    supabase.from("categories").select("id,name,is_active,sort_order")
       .order("sort_order").order("name"),
     supabase.from("products").select("id,name,is_active").eq("is_popular", true)
       .order("sort_order").order("name").limit(20),
@@ -42,8 +42,8 @@ export default async function AppearancePage() {
         <HomeAppearanceForm settings={appearance} />
       </section>
       <section className={styles.panel} aria-labelledby="admin-showcase">
-        <h2 id="admin-showcase">Категорії вітрини</h2>
-        <p>Менше число означає вищу позицію в каталозі й на головній. Неактивні та порожні категорії не показуються у вітрині.</p>
+        <h2 id="admin-showcase">Порядок категорій у каталозі</h2>
+        <p>Менше число означає вищу позицію в каталозі. Сім сцен на головній мають фіксований порядок.</p>
         {categoriesResult.error ? <p role="alert">Не вдалося завантажити категорії.</p> :
           categoriesResult.data?.length ? (
           <ul className={styles.list}>

@@ -28,7 +28,7 @@ export async function saveShowcaseCategory(
 
   const { data: updated, error } = await supabase
     .from("categories")
-    .update({ show_in_showcase: data.get("showOnHome") === "on", sort_order: Number(order) })
+    .update({ sort_order: Number(order) })
     .eq("id", id)
     .select("id")
     .maybeSingle();
@@ -64,7 +64,7 @@ export async function saveHomeAppearance(
   const value = normalizeHomeAppearance({
     ...values,
     order: ordered.sort((a, b) => Number(a.value) - Number(b.value)).map(({ key }) => key),
-    hidden: homeSections.filter((key) => key !== "announcement" && data.get(`show.${key}`) !== "on"),
+    hidden: homeSections.filter((key) => key === "popular" && data.get(`show.${key}`) !== "on"),
   });
   const { error } = await supabase.from("site_settings").upsert({
     key: HOME_APPEARANCE_KEY, value, is_public: true, updated_by: userId, updated_at: new Date().toISOString(),

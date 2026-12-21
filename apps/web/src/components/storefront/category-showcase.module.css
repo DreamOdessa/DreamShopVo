@@ -1,3 +1,15 @@
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    /* Six intervals of native page scrolling between the seven scenes. */
+    height: 370svh;
+  }
+
+  .track > .showcase {
+    position: sticky;
+    top: 0;
+  }
+}
+
 .showcase {
   --showcase-in-rotation: -10deg;
   --showcase-out-rotation: 10deg;

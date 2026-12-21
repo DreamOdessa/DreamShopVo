@@ -8,16 +8,12 @@ import styles from "./appearance.module.css";
 const initialState: AppearanceState = { message: "", status: "idle" };
 
 export function ShowcaseForm({ category }: {
-  category: { id: string; name: string; sort_order: number; show_in_showcase: boolean };
+  category: { id: string; name: string; sort_order: number };
 }) {
   const [state, action, pending] = useActionState(saveShowcaseCategory, initialState);
   return (
-    <form action={action} className={styles.form} aria-label={`Вітрина: ${category.name}`}>
+    <form action={action} className={styles.form} aria-label={`Каталог: ${category.name}`}>
       <input name="categoryId" type="hidden" value={category.id} />
-      <label>
-        <input name="showOnHome" type="checkbox" defaultChecked={category.show_in_showcase} />
-        На головній
-      </label>
       <label>
         Порядок
         <input name="sortOrder" type="number" min="0" max="999999" required defaultValue={category.sort_order} />

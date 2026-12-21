@@ -125,17 +125,8 @@ export function CategoryEditForm({ category, previewImage }: CategoryEditFormPro
             <span>Активна</span>
             <small className={styles.fieldHelp} id="category-active-note">Відкриває доступ до категорії у магазині.</small>
           </label>
-          <label>
-            <input
-              defaultChecked={category.showInShowcase}
-              name="showInShowcase"
-              aria-label="На головній"
-              aria-describedby="category-showcase-note"
-              type="checkbox"
-            />
-            <span>На головній</span>
-            <small className={styles.fieldHelp} id="category-showcase-note">Додає активну категорію до добірки на головній. Не публікує приховану категорію.</small>
-          </label>
+          {category.showInShowcase && <input type="hidden" name="showInShowcase" value="on" />}
+          <small className={styles.fieldHelp}>Анімована вітрина не публікує приховану категорію.</small>
         </fieldset>
 
         <button type="button" className="admin-submit-button" aria-expanded={previewOpen}
@@ -150,7 +141,7 @@ export function CategoryEditForm({ category, previewImage }: CategoryEditFormPro
           <h3>{preview.name || "Категорія без назви"}</h3>
           {preview.description && <p>{preview.description}</p>}
           <p>{!preview.isActive ? "Приховано в магазині" :
-            preview.showInShowcase ? "Видимо в каталозі та на головній" : "Видимо в каталозі"}</p>
+            "Видимо в каталозі"}</p>
         </section>
 
         <div

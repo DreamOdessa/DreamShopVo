@@ -69,6 +69,6 @@ test("operational pages fit the supported widths and expose dashboard service st
     }
   }
   await page.goto("/admin/dashboard");
-  await expect(page.getByText("Налаштовано", { exact: true })).toBeVisible();
-  await expect(page.getByText("Вимкнено", { exact: true })).toBeVisible();
+  await expect(page.getByText("Налаштовано", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Вимкнено", { exact: true }).filter({ visible: true })).toBeVisible();
 });

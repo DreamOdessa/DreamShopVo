@@ -63,7 +63,7 @@ test("repeat order previews the cart changes before adding anything", async ({ c
 test("an admin can save approved homepage copy", async ({ context, page }) => {
   await authenticateAsFixtureAdmin(context);
   await page.goto("/admin/appearance");
-  await page.getByLabel("Заголовок першого екрана").fill("Перевірена вітрина");
+  await page.getByLabel("Заголовок першого екрана").filter({ visible: true }).fill("Перевірена вітрина");
   await page.getByRole("button", { name: "Зберегти оформлення" }).click();
   await expect(page.getByRole("status").getByText("Оформлення головної збережено.")).toBeVisible();
 });

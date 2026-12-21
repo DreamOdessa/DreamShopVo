@@ -3,17 +3,15 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
-import { publicMediaUrl } from "../../lib/media-url";
-import { firstProductPhoto } from "../../lib/product-media";
 import { ORANGE_SHOWCASE_POSITIONS } from "./orange-showcase-config";
-import { CategoryShowcaseArt, categoryComposition } from "./category-showcase-art";
+import { categoryComposition } from "./category-showcase-art";
 import { ShowcaseBurst } from "./showcase-burst";
 import styles from "./category-showcase.module.css";
 
 const artwork = {
-  catalog: [],
+
   chips: ["whole-orange", "slice"],
   powders: ["ripe-strawberry"],
   sweets: [
@@ -29,28 +27,22 @@ const artwork = {
   garnish: ["cocktail-picks", "mini-clip", "duck-pick", "copper-pearls"],
 };
 
-type ShowcaseMedia = { objectKey: string; sortOrder: number };
-
-export type OrangeShowcaseCategory = {
-  cover: ShowcaseMedia | null;
-  showcase?: ShowcaseMedia | null;
-  href: string;
-  id: string;
-  name: string;
-  products: Array<{ images: ShowcaseMedia[] }>;
-  slug: string;
-};
+const categories = [
+  { id: "chips", name: "Фруктові чипси" },
+  { id: "syrups", name: "Сиропи" },
+  { id: "powders", name: "Фруктові пудри" },
+  { id: "sweets", name: "Солодощі" },
+  { id: "flowers", name: "Сухоцвіти" },
+  { id: "tea", name: "Натуральні чаї" },
+  { id: "garnish", name: "Прикраси для коктейлів" },
+] as const;
 
 function ShowcaseScene({ category, phase }: {
-  category: OrangeShowcaseCategory;
+  category: typeof categories[number];
   phase: "still" | "entering" | "leaving";
 }) {
-  const composition = categoryComposition(category.slug);
+  const composition = category.id;
   const [center, ...pieces] = artwork[composition];
-  const photo = category.showcase ?? (center ? null : category.cover ?? category.products
-    .map(({ images }) => firstProductPhoto(images, ({ sortOrder }) => sortOrder))
-    .find(Boolean));
-
   return (
     <div
       aria-hidden={phase === "leaving" || undefined}
@@ -80,38 +72,28 @@ function ShowcaseScene({ category, phase }: {
                 "--orange-decoration-mobile-y": pose.mobile?.y,
               } as CSSProperties}
             >
-              {pieces.length ? (
+              {pieces.length > 0 && (
                 <Image alt="" fill unoptimized src={`/showcase/${pieces[index % pieces.length]}.webp`} />
-              ) : <CategoryShowcaseArt composition={composition} accent />}
+              )}
             </div>
           ))}
         </div>
       )}
       <div className={`orange-category-showcase-central-object is-category-product ${styles.artPosition}`} aria-hidden="true">
         <span className={`orange-category-showcase-central-media ${phase !== "leaving" ? "is-active" : ""} ${styles.media}`}>
-          {center ? (
-            <Image alt="" fill unoptimized className={styles.cutout} src={`/showcase/${center}.webp`} />
-          ) : <span className={styles.motif}>
-            <CategoryShowcaseArt composition={composition} />
-          </span>}
-          {photo && (
-            <Image
-              alt=""
-              className={styles.photo}
-              fill
-              onError={(event) => { event.currentTarget.hidden = true; }}
-              sizes="(max-width: 760px) 62vw, 430px"
-              src={publicMediaUrl(photo.objectKey)}
-              unoptimized={process.env.NEXT_PUBLIC_E2E_MOCK === "1"}
-            />
-          )}
+          <Image alt="" fill unoptimized className={styles.cutout} src={`/showcase/${center}.webp`} />
         </span>
       </div>
     </div>
   );
 }
 
-export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowcaseCategory[] }) {
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+export function OrangeCategoryShowcase({ slugs, skipToProducts }: { slugs: string[]; skipToProducts: boolean }) {
+  const hydrated = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [motion, setMotion] = useState<{
     activeId?: string;
     outgoingId?: string;
@@ -139,55 +121,65 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
   const touchStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastSwipe = useRef<number | null>(null);
   const activeIndex = Math.max(0, categories.findIndex(({ id }) => id === motion.activeId));
-  const stepByWheel = useEffectEvent((direction: -1 | 1) => {
-    if (!categories[activeIndex + direction]) return false;
-    go(direction);
-    return true;
-  });
-  useEffect(() => {
-    const node = section.current;
-    if (!node) return;
-    const enabled = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
-    let lastStep = -Infinity;
-    function onWheel(event: WheelEvent) {
-      if (!node || !enabled.matches || event.ctrlKey || event.metaKey || event.shiftKey ||
-        Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.cancelable) return;
-      const bounds = node.getBoundingClientRect();
-      // Only advance when the whole scene is readable. Leave both ends open to page scrolling.
-      if (bounds.top < -12 || bounds.top > innerHeight * .21 || bounds.bottom > innerHeight + 28) return;
-      const now = performance.now();
-      if (now - lastStep < 540) {
-        event.preventDefault();
-        return;
-      }
-      if (!event.deltaMode && Math.abs(event.deltaY) < 8) return;
-      if (stepByWheel(event.deltaY > 0 ? 1 : -1)) {
-        lastStep = now;
-        event.preventDefault();
-      }
-    }
-    node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
-  }, []);
   const category = categories[activeIndex];
-  if (!category) return null;
-
+  const slug = slugs.find((value) => categoryComposition(value) === category.id);
+  const href = slug ? `/catalog/${encodeURIComponent(slug)}` : "/catalog";
   const outgoing = categories.find(({ id }) => id === motion.outgoingId);
-  function go(direction: -1 | 1) {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setMotion((previous) => {
-      const current = Math.max(0, categories.findIndex((row) => row.id === previous.activeId));
-      const target = categories[current + direction];
-      if (!target) return previous;
-      return {
-        activeId: target.id,
-        outgoingId: reduceMotion ? undefined : categories[current]?.id,
-        direction,
-      };
+  const track = useRef<HTMLDivElement>(null);
+
+  function select(index: number, reduced = false) {
+    if (index === activeIndex || !categories[index]) return;
+    setMotion({
+      activeId: categories[index].id,
+      outgoingId: reduced ? undefined : category.id,
+      direction: index > activeIndex ? 1 : -1,
     });
   }
 
+  const syncScroll = useEffectEvent(() => {
+    const rail = track.current;
+    const panel = section.current;
+    if (!rail || !panel) return;
+    const distance = rail.offsetHeight - panel.offsetHeight;
+    if (distance <= 0) return;
+    const progress = Math.min(1, Math.max(0, -rail.getBoundingClientRect().top / distance));
+    select(Math.round(progress * (categories.length - 1)));
+  });
+
+  useEffect(() => {
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        syncScroll();
+      });
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
+  function go(direction: -1 | 1) {
+    const index = activeIndex + direction;
+    const rail = track.current;
+    const panel = section.current;
+    if (!categories[index] || !rail || !panel) return;
+    const distance = rail.offsetHeight - panel.offsetHeight;
+    if (distance > 0) {
+      const top = scrollY + rail.getBoundingClientRect().top + distance * index / (categories.length - 1);
+      window.scrollTo({ top, behavior: "instant" });
+    }
+    select(index, distance <= 0);
+  }
+
   return (
+    <div ref={track} className={styles.track}>
     <section
       ref={section}
       aria-label="Добірка категорій"
@@ -232,7 +224,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
         }}
       >
         <p className="orange-category-showcase-kicker">Категорії DreamShop</p>
-        <a className="orange-category-showcase-skip" href="#home-products">
+        <a className="orange-category-showcase-skip" href={skipToProducts ? "#home-products" : "/catalog"}>
           До товарів <ArrowDown aria-hidden size={15} />
         </a>
         <p className="orange-category-showcase-step" aria-hidden="true">
@@ -245,7 +237,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
         <Link
           aria-label={`Перейти до категорії ${category.name}`}
           className={`orange-category-showcase-central-object is-category-product ${styles.clickTarget}`}
-          href={category.href}
+          href={href}
         />
 
 
@@ -253,6 +245,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
           <div className="orange-category-showcase-controls" role="group" aria-label="Керування категоріями">
             <button
               aria-label="Попередня категорія"
+              disabled={!hydrated}
               aria-disabled={activeIndex === 0}
               onClick={() => go(-1)}
               type="button"
@@ -261,6 +254,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
             </button>
             <button
               aria-label="Наступна категорія"
+              disabled={!hydrated}
               aria-disabled={activeIndex === categories.length - 1}
               onClick={() => go(1)}
               type="button"
@@ -269,7 +263,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
             </button>
           </div>
         )}
-        <Link className="orange-category-showcase-link" href={category.href}>
+        <Link className="orange-category-showcase-link" href={href}>
           Перейти до категорії <ArrowUpRight aria-hidden size={17} />
         </Link>
       </div>
@@ -277,5 +271,6 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
         {activeIndex + 1} з {categories.length}: {category.name}
       </p>
     </section>
+    </div>
   );
 }

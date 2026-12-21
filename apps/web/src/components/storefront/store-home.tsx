@@ -52,6 +52,9 @@ export async function StoreHome() {
           </div>
         </div>
       </section>
+      <Suspense fallback={null}>
+        <HomeScenes catalog={catalog} skipToProducts={!appearance.hidden.includes("popular")} />
+      </Suspense>
       <Suspense
         fallback={
           <div className="store-home-catalog-loading" role="status">
@@ -63,6 +66,17 @@ export async function StoreHome() {
       </Suspense>
     </main>
   );
+}
+
+async function HomeScenes({ catalog, skipToProducts }: {
+  catalog: ReturnType<typeof loadHomeCatalog>;
+  skipToProducts: boolean;
+}) {
+  const [home] = await catalog;
+  return <OrangeCategoryShowcase
+    slugs={home.status === "fulfilled" ? home.value.categorySlugs : []}
+    skipToProducts={skipToProducts && home.status === "fulfilled"}
+  />;
 }
 
 async function StoreHomeCatalog({ appearance, catalog }: {
@@ -79,21 +93,9 @@ async function StoreHomeCatalog({ appearance, catalog }: {
       </HomeAnchorTarget>
     );
   }
-  const { popularProducts, showcaseCategories } = home.value;
+  const { popularProducts } = home.value;
   const sections: Record<HomeSection, ReactNode> = {
-    showcase: showcaseCategories.length ? (
-        <OrangeCategoryShowcase
-          categories={showcaseCategories.map(({ category, products }) => ({
-            ...category,
-            href: `/catalog/${encodeURIComponent(category.slug)}`,
-            products: products.map(({ id, images }) => ({ id, images })),
-          }))}
-        />
-      ) : (
-        <section className="store-home-showcase" id="home-categories">
-          <p className="store-home-empty">Категорії незабаром з&apos;являться.</p>
-        </section>
-      ),
+    showcase: null,
     popular: <HomeAnchorTarget className={`store-home-products ${styles.popularProducts}`} id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
           <div className="store-home-section-heading">

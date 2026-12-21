@@ -162,7 +162,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     selectedCounts,
     selectedRevenue,
     popularResult,
-    showcaseCategoriesResult,
+    activeCategoriesResult,
     workerServices,
   ] = await Promise.all([
     supabase.rpc("get_admin_dashboard_summary"),
@@ -191,7 +191,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     supabase.from("products").select("id,name", { count: "exact" }).eq("is_active", true).eq("is_popular", true)
       .order("sort_order").order("name").limit(5),
     supabase.from("categories").select("id,name", { count: "exact" })
-      .eq("is_active", true).eq("show_in_showcase", true).order("sort_order").order("name").limit(5),
+      .eq("is_active", true).order("sort_order").order("name").limit(5),
     workerConfigurationResult,
   ]);
 
@@ -476,9 +476,9 @@ export default async function AdminDashboardPage({ searchParams }: {
               <Link href="/">Переглянути вітрину</Link>
             </nav>
             <details className={styles.dashboardDisclosure}>
-              <summary>Категорії на вітрині {showcaseCategoriesResult.count !== null ? `(${showcaseCategoriesResult.count})` : ""}</summary>
-              {showcaseCategoriesResult.error ? <p>Список категорій недоступний.</p> : showcaseCategoriesResult.data.length ? (
-                <ul>{showcaseCategoriesResult.data.map(({ id, name }) => <li key={id}><Link href={`/admin/categories/${id}`}>{name}</Link></li>)}</ul>
+              <summary>Активні категорії каталогу {activeCategoriesResult.count !== null ? `(${activeCategoriesResult.count})` : ""}</summary>
+              {activeCategoriesResult.error ? <p>Список категорій недоступний.</p> : activeCategoriesResult.data.length ? (
+                <ul>{activeCategoriesResult.data.map(({ id, name }) => <li key={id}><Link href={`/admin/categories/${id}`}>{name}</Link></li>)}</ul>
               ) : <p>Немає категорій, позначених для вітрини.</p>}
             </details>
             <details className={styles.dashboardDisclosure}>

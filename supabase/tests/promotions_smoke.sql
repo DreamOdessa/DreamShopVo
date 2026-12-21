@@ -24,6 +24,11 @@ values
   ('bundle','Test bundle',null,20,'{a0200000-0000-4000-8000-000000000001,a0200000-0000-4000-8000-000000000002}',true,null);
 
 set local role anon;
+select 1 / case when count(*) = 0 then 1 else 0 end as bundles_hidden_by_default
+from public.store_promotions;
+reset role;
+update public.site_settings set value = 'true'::jsonb where key = 'promotions.bundles_enabled';
+set local role anon;
 select 1 / case when count(*) = 1 and bool_and(code is null) then 1 else 0 end as only_public_bundle_visible
 from public.store_promotions;
 select 1 / case when not has_function_privilege(current_user, 'public.quote_store_order(jsonb,text)','EXECUTE')

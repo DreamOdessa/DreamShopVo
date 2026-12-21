@@ -28,6 +28,9 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
   const closeButton = useRef<HTMLButtonElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const pressedBackdrop = useRef(false);
+  const phase = useRef<"entering" | "open" | "closing">("entering");
+  const closeTimer = useRef<number | undefined>(undefined);
+  const closeComplete = useRef(false);
   const hasUnavailable = items.some((item) => !item.inStock);
   const loadingInventory = inventory.status === "idle" || inventory.status === "loading";
   const canCheckout = hydrated && items.length > 0 && !hasUnavailable && inventory.status === "ready";
@@ -38,10 +41,21 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
 
     // Browser modality makes the page outside the cart inert, including sticky controls.
     el.showModal();
+    phase.current = "entering";
+    el.dataset.phase = phase.current;
+    // Commit the off-screen pose before starting the first transition.
+    el.getBoundingClientRect();
+    const entrance = requestAnimationFrame(() => {
+      if (phase.current !== "entering") return;
+      phase.current = "open";
+      el.dataset.phase = phase.current;
+    });
     closeButton.current?.focus({ preventScroll: true });
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      cancelAnimationFrame(entrance);
+      window.clearTimeout(closeTimer.current);
       if (el.open) el.close();
       document.body.style.overflow = previous;
     };
@@ -59,11 +73,37 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
     if (removed) undoButton.current?.focus({ preventScroll: true });
   }, [removed]);
 
+  function finishClose() {
+    if (closeComplete.current) return;
+    closeComplete.current = true;
+    window.clearTimeout(closeTimer.current);
+    // Release browser modality before the trigger asks to regain focus.
+    dialog.current?.close();
+    close(true);
+  }
+
+  function requestClose() {
+    const el = dialog.current;
+    if (!el || phase.current === "closing") return;
+    if (phase.current === "entering" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClose();
+      return;
+    }
+    phase.current = "closing";
+    el.dataset.phase = "closing";
+    // Fallback if the browser cancels the transition or the document is backgrounded.
+    closeTimer.current = window.setTimeout(finishClose, 410);
+  }
+
   const totals = cartTotals(items, inventory.status === "ready" ? pricing.percent : 0);
 
   return (
-    <dialog ref={dialog} id={id} className={styles.drawer} aria-labelledby={`${id}-title`}
-      onCancel={(event) => { event.preventDefault(); close(true); }}
+    <dialog ref={dialog} id={id} className={styles.drawer} data-phase="entering" aria-labelledby={`${id}-title`}
+      onCancel={(event) => { event.preventDefault(); requestClose(); }}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && event.propertyName === "transform" &&
+          !event.nativeEvent.pseudoElement && phase.current === "closing") finishClose();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
         const controls = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
@@ -75,15 +115,21 @@ export function CartDrawer({ id, close }: { id: string; close: (restoreFocus: bo
           event.preventDefault(); first?.focus();
         }
       }}
+      onClickCapture={(event) => {
+        if (phase.current === "closing") {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       onPointerDown={(event) => { pressedBackdrop.current = event.target === event.currentTarget; }}
       onClick={(event) => {
-        if (pressedBackdrop.current && event.target === event.currentTarget) close(true);
+        if (pressedBackdrop.current && event.target === event.currentTarget) requestClose();
         pressedBackdrop.current = false;
       }}>
       <div className={styles.inner}>
         <header className={styles.header}>
           <div><p>DreamShop</p><h2 id={`${id}-title`}>Кошик</h2></div>
-          <button ref={closeButton} type="button" className={styles.icon} aria-label="Закрити кошик" onClick={() => close(true)}>
+          <button ref={closeButton} type="button" className={styles.icon} aria-label="Закрити кошик" onClick={requestClose}>
             <X aria-hidden size={21} />
           </button>
         </header>

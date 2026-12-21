@@ -186,6 +186,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
             />
           </div>
 
+          {product.ingredients?.length ? (
+            <p className="product-ingredients"><strong>Склад</strong> · {product.ingredients.join(", ")}</p>
+          ) : null}
           {product.description ? (
             <div className="product-detail-description">
               <h2>Про товар</h2>

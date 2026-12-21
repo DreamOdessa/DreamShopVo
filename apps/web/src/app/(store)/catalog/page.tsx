@@ -76,7 +76,7 @@ export default async function CatalogPage({
         <span>Натуральні смаки для легких перекусів і красивих моментів.</span>
       </header>
 
-      <CategoryNav categories={categories} />
+      <CategoryNav filters={filters} categories={categories} />
       <CatalogToolbar
         action="/catalog"
         availableOnly={filters.availableOnly}
@@ -86,7 +86,7 @@ export default async function CatalogPage({
         sort={filters.sort}
       />
 
-      {categories.length ? (
+      {categories.length && returnPath === "/catalog" ? (
         <section className="catalog-section" aria-labelledby="category-list-title">
           <div className="catalog-section-heading">
             <h2 id="category-list-title">Категорії</h2>

@@ -1,5 +1,10 @@
 /* Final design-system layer. Keep page-specific rules out of this file. */
 :root {
+  --font-dream-sans: "Manrope Variable";
+  --font-dream-display: "Cormorant Garamond Variable";
+  --ds-motion-quick: 150ms;
+  --ds-motion-enter: 240ms;
+  --ds-ease: cubic-bezier(.2,.7,.25,1);
   --ds-canvas: #f4f0e6;
   --ds-surface: #fffdf8;
   --ds-surface-muted: #e7f2ed;

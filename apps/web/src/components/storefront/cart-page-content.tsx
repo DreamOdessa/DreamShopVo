@@ -10,7 +10,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import { cartSubtotal } from "../../lib/cart";
+import { useEffect, useState } from "react";
+
+import { cartSubtotal, cartTotals, type CartItem } from "../../lib/cart";
 import { publicMediaUrl } from "../../lib/media-url";
 import { CheckoutProgress } from "./checkout-progress";
 import { useCart } from "./cart-provider";
@@ -22,9 +24,17 @@ const priceFormatter = new Intl.NumberFormat("uk-UA", {
   style: "currency",
 });
 
-export function CartPageContent() {
+export function CartPageContent({ discountPercent }: { discountPercent: number }) {
+  const [removed, setRemoved] = useState<CartItem | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
   const {
+    addItems,
     hydrated,
+    storageFailed,
     clear,
     items,
     removeItem,
@@ -37,7 +47,7 @@ export function CartPageContent() {
     inventory.status === "idle" ||
     inventory.status === "loading"
   ) {
-    return <div className="cart-loading" aria-label="Завантаження кошика" />;
+    return <div className="cart-loading" role="status"><span className="sr-only">Завантаження кошика</span></div>;
   }
 
   if (inventory.status === "error") {
@@ -58,9 +68,20 @@ export function CartPageContent() {
     );
   }
 
+  const undo = removed && (
+    <div className="cart-sync-notice" role="status">
+      Видалено «{removed.name}».{" "}
+      <button type="button" onClick={() => {
+        addItems([{ product: removed, quantity: removed.quantity }]);
+        setRemoved(null);
+      }}>Повернути</button>
+    </div>
+  );
+
   if (!items.length) {
     return (
       <section className="cart-empty" aria-labelledby="cart-title">
+        {undo}
         <PackageOpen aria-hidden size={38} strokeWidth={1.4} />
         <h1 id="cart-title">Кошик порожній</h1>
         <p>Оберіть товари в каталозі, і вони з’являться тут.</p>
@@ -72,6 +93,7 @@ export function CartPageContent() {
   }
 
   const subtotal = cartSubtotal(items);
+  const { total, normalizedDiscount, discountAmount } = cartTotals(subtotal, discountPercent);
   const hasUnavailableItems = items.some((item) => !item.inStock);
   const removeUnavailableItems = () => {
     items
@@ -81,6 +103,7 @@ export function CartPageContent() {
 
   return (
     <>
+      {undo}
       <CheckoutProgress current="cart" />
       <div className="catalog-heading">
         <p>Ваше замовлення</p>
@@ -88,6 +111,11 @@ export function CartPageContent() {
         <span>{items.length} товарних позицій</span>
       </div>
 
+      {storageFailed && (
+        <p className="cart-sync-notice" role="alert">
+          Браузер не зберігає кошик. Після оновлення сторінки товари можуть зникнути.
+        </p>
+      )}
       {inventory.changed ? (
         <p className="cart-sync-notice" role="status">
           Ціни або наявність товарів у кошику оновлено.
@@ -98,7 +126,12 @@ export function CartPageContent() {
         <section aria-label="Товари у кошику">
           <div className="cart-list-toolbar">
             <span>{items.length} товарних позицій</span>
-            <button onClick={clear} type="button">
+            <button onClick={() => {
+              if (window.confirm("Видалити всі товари з кошика?")) {
+                setRemoved(null);
+                clear();
+              }
+            }} type="button">
               <Trash2 aria-hidden size={16} />
               Очистити кошик
             </button>
@@ -180,7 +213,10 @@ export function CartPageContent() {
 
               <button
                 className="cart-remove"
-                onClick={() => removeItem(item.id)}
+                onClick={() => {
+                  setRemoved(item.inStock ? item : null);
+                  removeItem(item.id);
+                }}
                 title={`Видалити ${item.name}`}
                 type="button"
               >
@@ -199,6 +235,12 @@ export function CartPageContent() {
               <dt>Товари</dt>
               <dd>{priceFormatter.format(subtotal)}</dd>
             </div>
+            {discountAmount > 0 && (
+              <div className="checkout-discount">
+                <dt>Знижка {normalizedDiscount}%</dt>
+                <dd>−{priceFormatter.format(discountAmount)}</dd>
+              </div>
+            )}
             <div>
               <dt>Доставка</dt>
               <dd>Оплачується окремо перевізнику</dd>
@@ -206,7 +248,7 @@ export function CartPageContent() {
           </dl>
           <div className="cart-summary-total">
             <span>Разом за товари</span>
-            <strong>{priceFormatter.format(subtotal)}</strong>
+            <strong>{priceFormatter.format(total)}</strong>
           </div>
           {hasUnavailableItems ? (
             <button

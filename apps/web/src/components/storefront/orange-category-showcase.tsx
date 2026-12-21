@@ -132,6 +132,8 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
               style={{
                 "--orange-decoration-rotation": `${pose.rotation}deg`,
                 "--orange-decoration-scale": pose.scale,
+                "--start-x": `calc((${pose.exitX} - ${pose.x}) * .15)`,
+                "--start-y": `calc((${pose.exitY} - ${pose.y}) * .15)`,
                 "--orange-decoration-x": pose.x,
                 "--orange-decoration-y": pose.y,
               } as CSSProperties}

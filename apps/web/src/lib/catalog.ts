@@ -29,6 +29,7 @@ export type CatalogProduct = {
   description: string;
   id: string;
   images: CatalogMedia[];
+  ingredients?: string[];
   inStock: boolean;
   name: string;
   organic: boolean;
@@ -60,6 +61,7 @@ type ProductRow = {
   } | null;
   description: string;
   id: string;
+  ingredients?: string[];
   in_stock: boolean;
   media: Array<{
     alt_text: string;
@@ -102,6 +104,7 @@ function mapProduct(row: ProductRow): CatalogProduct | null {
     description: row.description,
     id: row.id,
     images: mapMedia(row.media),
+    ingredients: row.ingredients ?? [],
     inStock: row.in_stock && row.stock_quantity !== 0,
     name: row.name,
     organic: row.organic,
@@ -209,15 +212,7 @@ function sortedProductQuery<T>(query: T, sort: CatalogSort) {
   return sortable;
 }
 
-export type StorefrontHomeCatalog = {
-  popularProducts: CatalogProduct[];
-  showcaseCategories: Array<{
-    category: CatalogCategory;
-    products: CatalogProduct[];
-  }>;
-};
-
-const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
+const getShowcaseList = unstable_cache(async () => {
   const supabase = createPublicClient();
   const { data: categoryData, error: categoryError } = await supabase
     .from("categories")
@@ -227,40 +222,59 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
     .eq("is_active", true)
     .eq("show_in_showcase", true)
     .order("sort_order")
-    .order("name")
-    .limit(8);
+    .order("name");
 
   if (categoryError) {
     throw new Error("Unable to load storefront showcase categories.");
   }
 
-  const categories = (categoryData ?? []).map(mapCategory);
-  const categoryProductResults = await Promise.all(
-    categories.map(async (category) => {
-      let query = supabase
-        .from("products")
-        .select(catalogProductPageSelection)
-        .eq("category_id", category.id)
-        .eq("is_active", true)
-        .eq("category.is_active", true)
-        .limit(4);
+  return (categoryData ?? []).map(mapCategory);
+}, ["home-showcase-list"], {
+  revalidate: 300,
+  tags: [CATALOG_CACHE_TAG],
+});
 
-      query = sortedProductQuery(query, "featured");
-      const { data, error } = await query;
+const getShowcaseProducts = unstable_cache(async (categoryId: string) => {
+  const query = createPublicClient()
+    .from("products")
+    .select(catalogProductPageSelection)
+    .eq("category_id", categoryId)
+    .eq("is_active", true)
+    .eq("category.is_active", true)
+    .limit(4);
 
-      if (error) {
-        throw new Error("Unable to load storefront showcase products.");
-      }
+  const { data, error } = await sortedProductQuery(query, "featured");
+  if (error) throw new Error("Unable to load storefront showcase products.");
 
-      return {
-        category,
-        products: (data ?? [])
-          .map(mapProduct)
-          .filter((product): product is CatalogProduct => Boolean(product)),
-      };
-    }),
-  );
+  return (data ?? [])
+    .map(mapProduct)
+    .filter((product): product is CatalogProduct => Boolean(product));
+}, ["home-showcase-products"], {
+  revalidate: 300,
+  tags: [CATALOG_CACHE_TAG],
+});
 
+async function getShowcaseCategories() {
+  const categories = await getShowcaseList();
+  const entries: { category: CatalogCategory; products: CatalogProduct[] }[] = [];
+  let failed = false;
+  // Keep the original concurrency bound without dropping later categories.
+  const batchSize = 8;
+  for (let start = 0; start < categories.length; start += batchSize) {
+    const batch = categories.slice(start, start + batchSize);
+    const results = await Promise.allSettled(
+      batch.map((category) => getShowcaseProducts(category.id)),
+    );
+    results.forEach((result, index) => {
+      if (result.status === "rejected") failed = true;
+      else if (result.value.length) entries.push({ category: batch[index], products: result.value });
+    });
+  }
+  return { entries, failed };
+}
+
+const getPopularProducts = unstable_cache(async () => {
+  const supabase = createPublicClient();
   let popularQuery = supabase
     .from("products")
     .select(catalogProductPageSelection)
@@ -276,20 +290,26 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
     throw new Error("Unable to load popular storefront products.");
   }
 
-  return {
-    popularProducts: (popularData ?? [])
-      .map(mapProduct)
-      .filter((product): product is CatalogProduct => Boolean(product)),
-    showcaseCategories: categoryProductResults.filter(
-      ({ products }) => products.length > 0,
-    ),
-  } satisfies StorefrontHomeCatalog;
-}, ["storefront-home-catalog"], {
+  return (popularData ?? [])
+    .map(mapProduct)
+    .filter((product): product is CatalogProduct => Boolean(product));
+}, ["home-popular"], {
   revalidate: 300,
   tags: [CATALOG_CACHE_TAG],
 });
 
-export const getStorefrontHomeCatalog = cache(getCachedStorefrontHomeCatalog);
+export const getStorefrontHomeCatalog = cache(async () => {
+  const [showcase, popular] = await Promise.allSettled([
+    getShowcaseCategories(),
+    getPopularProducts(),
+  ]);
+
+  return {
+    showcaseCategories: showcase.status === "fulfilled" ? showcase.value.entries : [],
+    incomplete: showcase.status === "rejected" || showcase.value.failed || popular.status === "rejected",
+    popularProducts: popular.status === "fulfilled" ? popular.value : [],
+  };
+});
 
 const getCachedCatalogProducts = unstable_cache(async (
   categoryId?: string,
@@ -497,11 +517,11 @@ const getCachedCatalogProductPage = unstable_cache(
 export const getCatalogProductPage = cache(getCachedCatalogProductPage);
 
 const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
-    const supabase = createPublicClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
+      "id,name,slug,description,ingredients,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
     )
     .eq("slug", slug)
     .eq("is_active", true)
@@ -512,7 +532,7 @@ const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
   }
 
   return data ? mapProduct(data) : null;
-}, ["catalog-product"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
+}, ["catalog-product-with-ingredients"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
 
 export const getCatalogProduct = cache((slug: string) =>
   getCachedCatalogProduct(catalogRouteSlug(slug)),

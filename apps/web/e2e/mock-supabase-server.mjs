@@ -107,7 +107,7 @@ const products = [
     in_stock: true,
     is_active: true,
     is_popular: false,
-    media: [],
+    media: [0, 1].map((sort_order) => ({ object_key: `test/syrup-${sort_order}.webp`, alt_text: `Жасмин ${sort_order + 1}`, sort_order })),
     name: "Сироп Жасмин",
     organic: false,
     original_price: null,

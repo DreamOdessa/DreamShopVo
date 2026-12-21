@@ -28,6 +28,7 @@ type CartContextValue = {
   addItems: (additions: CartAddition[]) => void;
   clear: () => void;
   hydrated: boolean;
+  storageFailed: boolean;
   itemCount: number;
   items: CartItem[];
   removeItem: (productId: string) => void;
@@ -105,6 +106,7 @@ function storedItems(): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -125,8 +127,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (hydrated) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        setStorageFailed(false);
       } catch {
-        // The in-memory cart remains usable when browser storage is unavailable.
+        setStorageFailed(true);
       }
     }
   }, [hydrated, items]);
@@ -200,6 +203,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addItems,
       clear,
       hydrated,
+      storageFailed,
       itemCount: items.reduce((count, item) => count + item.quantity, 0),
       items,
       removeItem,
@@ -211,6 +215,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addItems,
       clear,
       hydrated,
+      storageFailed,
       items,
       removeItem,
       syncItems,

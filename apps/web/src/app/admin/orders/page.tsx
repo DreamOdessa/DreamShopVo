@@ -130,6 +130,12 @@ export default async function AdminOrdersPage({
   const searchQuery = normalizedOrderSearch(params.q);
   const since = orderSince(activePeriod);
   const currentPage = pageFrom(params.page);
+  const listPath = ordersHref({
+    page: currentPage,
+    period: activePeriod,
+    status: activeStatus,
+    query: searchQuery,
+  });
   const rangeStart = (currentPage - 1) * PAGE_SIZE;
   let ordersQuery = supabase
     .from("orders")
@@ -423,7 +429,7 @@ export default async function AdminOrdersPage({
                   </span>
                   <Link
                     className="admin-row-button"
-                    href={`/admin/orders/${order.id}`}
+                    href={listPath === "/admin/orders" ? `/admin/orders/${order.id}` : `/admin/orders/${order.id}?list=${encodeURIComponent(listPath)}`}
                     title={`Відкрити замовлення №${order.order_number}`}
                   >
                     <ArrowUpRight aria-hidden size={17} strokeWidth={1.8} />

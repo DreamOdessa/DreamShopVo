@@ -1,3 +1,10 @@
+export function cartTotals(subtotal: number, discountPercent: number) {
+  const normalizedDiscount = Math.min(100, Math.max(0, discountPercent));
+  const discountAmount = Math.round(subtotal * normalizedDiscount) / 100;
+  const total = Math.round((subtotal - discountAmount) * 100) / 100;
+  return { normalizedDiscount, discountAmount, total };
+}
+
 export const MAX_CART_LINES = 50;
 export const MAX_CART_QUANTITY = 99;
 

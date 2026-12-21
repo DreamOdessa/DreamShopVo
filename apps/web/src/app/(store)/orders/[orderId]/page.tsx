@@ -1,3 +1,4 @@
+import { TrackingLink } from "../../../../components/storefront/tracking-link";
 import { firstProductPhoto } from "../../../../lib/product-media";
 import { CheckCircle2, CircleX, PackageOpen } from "lucide-react";
 import type { Metadata } from "next";
@@ -220,7 +221,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
               <div>
                 <dt>ТТН Нової пошти</dt>
                 <dd className="order-tracking-number">
-                  {order.tracking_number}
+                  <TrackingLink number={order.tracking_number} />
                 </dd>
               </div>
             ) : null}

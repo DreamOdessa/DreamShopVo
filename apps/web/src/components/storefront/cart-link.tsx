@@ -13,7 +13,7 @@ export function CartLink() {
     <Link className="icon-button cart-link" href="/cart" title="Кошик">
       <ShoppingBag aria-hidden size={21} strokeWidth={1.8} />
       {hydrated && itemCount > 0 ? (
-        <span aria-hidden className="cart-count">
+        <span aria-hidden className="cart-count" key={itemCount}>
           {visibleCount}
           {itemCount > 99 ? "+" : ""}
         </span>

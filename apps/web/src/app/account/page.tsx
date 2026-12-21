@@ -1,3 +1,4 @@
+import { TrackingLink } from "../../components/storefront/tracking-link";
 import {
   ArrowUpRight,
   Bell,
@@ -126,7 +127,7 @@ export default async function AccountPage() {
     supabase
       .from("orders")
       .select(
-        "id,order_number,status,total,discount_amount,created_at,items:order_items(id,product_name,quantity)",
+        "id,order_number,tracking_number,status,total,discount_amount,created_at,items:order_items(id,product_name,quantity)",
       )
       .order("created_at", { ascending: false })
       .limit(20),
@@ -205,6 +206,9 @@ export default async function AccountPage() {
   const orders = (ordersResult.error ? [] : (ordersResult.data ?? []))
     .filter((order) => isOrderStatus(order.status))
     .map((order) => order);
+  const activeOrder = orders.find(({ status }) =>
+    status === "pending" || status === "processing" || status === "shipped",
+  );
   const notifications = (notificationsResult.error
     ? []
     : (notificationsResult.data ?? [])) as AccountNotification[];
@@ -311,6 +315,12 @@ export default async function AccountPage() {
       </dl>
 
       <nav className="account-quick-links" aria-label="Швидкі дії">
+        {activeOrder && (
+          <Link href={`/orders/${activeOrder.id}`}>
+            <PackageOpen aria-hidden size={18} />
+            №{activeOrder.order_number} · {orderStatusLabels[activeOrder.status]}
+          </Link>
+        )}
         <Link href="/catalog">
           <ShoppingBag aria-hidden size={18} strokeWidth={1.8} />
           Каталог
@@ -499,6 +509,7 @@ export default async function AccountPage() {
               <article className="account-order-row" key={order.id}>
                 <div>
                   <strong>Замовлення №{order.order_number}</strong>
+                  {order.tracking_number && <TrackingLink number={order.tracking_number} />}
                   <span>
                     {dateFormatter.format(new Date(order.created_at))} ·{" "}
                     {order.items?.length ?? 0} позицій

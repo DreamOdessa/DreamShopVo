@@ -641,7 +641,7 @@ test("showcase keeps category media, label and destination in sync", async ({ pa
 });
 
 test("mobile category swipe changes scene without trapping vertical scroll", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
     await openPublicPage(page);
     const showcase = page.locator("#home-categories:visible");
@@ -791,4 +791,49 @@ test("mobile checkout keeps recipient fields before the order summary", async ({
   expect(fieldsBox?.y).toBeLessThan(summaryBox?.y ?? 0);
   await expect(page.getByLabel("Ім’я")).toBeVisible();
   await expectNoHorizontalOverflow(page, "/checkout");
+});
+
+test("category navigation keeps active filters and resets pagination", async ({ page }) => {
+  await openPublicPage(page, "/catalog?available=1&min=150&sort=price-desc");
+  await expect(page.locator(".category-card-grid")).toHaveCount(0);
+  await page.locator(".catalog-category-nav").getByText("Фруктові чипси").click();
+  await expect(page).toHaveURL(/catalog\/fruit-chips\?sort=price-desc&available=1&min=150$/);
+  await expect(page.getByLabel("Ціна від")).toHaveValue("150");
+});
+
+test("cart shows discount, undoes deletion and confirms clearing", async ({ context, page }) => {
+  await authenticateAsFixtureAdmin(context);
+  await seedFixtureCart(page);
+  await openPublicPage(page, "/cart");
+  await expect(page.locator(".cart-summary-total")).toContainText("342");
+  await page.locator(".cart-remove").click();
+  await page.getByRole("button", { name: "Повернути", exact: true }).click();
+  await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("button", { name: "Очистити кошик" }).click();
+  await expect(page.locator(".cart-item")).toHaveCount(1);
+});
+
+test("photo viewer supports keyboard navigation and restores focus", async ({ page }) => {
+  await openPublicPage(page, "/product/syrup-жасмин");
+  const expand = page.getByRole("button", { name: "Збільшити фото" });
+  await expand.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.locator("img")).toHaveAttribute("alt", "Жасмин 2");
+  await expect.poll(() => dialog.locator("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(expand).toBeFocused();
+});
+
+test("dashboard links directly to published category settings", async ({ page, context }) => {
+  await authenticateAsFixtureAdmin(context);
+  await openPublicPage(page, "/admin/dashboard");
+  const panel = page.locator(".admin-merchandising");
+  await panel.locator("summary").click();
+  await expect(panel.getByText("Прихована категорія")).toHaveCount(0);
+  await panel.getByRole("link", { name: "Фруктові чипси" }).click();
+  await expect(page).toHaveURL(/admin\/categories\/11111111-/);
 });

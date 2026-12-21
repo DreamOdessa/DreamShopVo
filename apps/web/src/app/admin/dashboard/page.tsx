@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { getStorefrontHomeCatalog } from "../../../lib/catalog";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { getApiUrl } from "../../../lib/env";
 import {
@@ -190,6 +191,7 @@ export default async function AdminDashboardPage() {
   const attentionCount =
     Number(summary.low_stock_count) + Number(summary.out_of_stock_count);
 
+  const home = await getStorefrontHomeCatalog();
   const metrics = [
     {
       href: "/admin/orders?status=pending",
@@ -277,6 +279,24 @@ export default async function AdminDashboardPage() {
             })}
           </div>
 
+          <details className="admin-merchandising">
+            <summary>Оформлення головної сторінки</summary>
+            <p>Відкрийте категорію, щоб змінити її позицію або видимість. На вітрині показано категорії з активними товарами.</p>
+            {home.incomplete && <p role="alert">Частина добірки недоступна.</p>}
+            <h3>Категорії на вітрині</h3>
+            <ol>
+              {home.showcaseCategories.map(({ category }) => (
+                <li key={category.id}><Link href={`/admin/categories/${category.id}`}>{category.name}</Link></li>
+              ))}
+            </ol>
+            <h3>Популярні товари</h3>
+            <ol>
+              {home.popularProducts.map((product) => (
+                <li key={product.id}><Link href={`/admin/products/${product.id}`}>{product.name}</Link></li>
+              ))}
+            </ol>
+            <Link href="/admin">Вибрати інші товари й категорії</Link>
+          </details>
           <div className="admin-dashboard-grid">
             <section aria-labelledby="recent-orders-title">
               <header className="admin-dashboard-section-heading">
@@ -431,7 +451,7 @@ export default async function AdminDashboardPage() {
                 {!integrationAvailable
                   ? "Моніторинг недоступний"
                   : workerHealthy
-                    ? "Worker працює"
+                    ? "Worker доступний"
                     : "Worker недоступний"}
               </span>
             </header>

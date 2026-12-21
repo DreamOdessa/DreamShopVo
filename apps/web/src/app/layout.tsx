@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/cormorant-garamond";
 import type { ReactNode } from "react";
 
 import { CartProvider } from "../components/storefront/cart-provider";
@@ -12,19 +13,7 @@ import "./styles/foundation.css";
 import "./styles/storefront.css";
 import "./styles/account-auth.css";
 import "./styles/admin.css";
-
-const displayFont = Cormorant_Garamond({
-  display: "swap",
-  subsets: ["cyrillic", "latin"],
-  variable: "--font-dream-display",
-  weight: ["500", "600", "700"],
-});
-const textFont = Manrope({
-  display: "swap",
-  subsets: ["cyrillic", "latin"],
-  variable: "--font-dream-sans",
-  weight: ["400", "500", "600", "700", "800"],
-});
+import "./styles/shopping.css";
 
 const maintenanceEnabled = isStorefrontMaintenance();
 const siteUrl = getSiteUrl();
@@ -112,7 +101,7 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="uk">
-      <body className={`${displayFont.variable} ${textFont.variable}`}>
+      <body>
         {maintenanceEnabled ? null : (
           <script
             dangerouslySetInnerHTML={{ __html: webSiteJsonLd }}

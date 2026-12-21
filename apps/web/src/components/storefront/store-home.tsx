@@ -53,34 +53,32 @@ export function StoreHome() {
 }
 
 async function StoreHomeCatalog() {
-  let homeCatalog: Awaited<ReturnType<typeof getStorefrontHomeCatalog>>;
-  try {
-    homeCatalog = await getStorefrontHomeCatalog();
-  } catch (error) {
-    console.error("DreamShop homepage catalog unavailable", error);
-    return (
-      <section className="store-home-section store-home-catalog-loading">
-        <p>Не вдалося завантажити добірку товарів.</p>
-        <a href="/">Спробувати ще раз</a>
-      </section>
-    );
-  }
-  const { popularProducts, showcaseCategories } = homeCatalog;
+  const { popularProducts, showcaseCategories, incomplete } = await getStorefrontHomeCatalog();
   return (
     <>
-      {showcaseCategories.length ? (
-        <OrangeCategoryShowcase
-          categories={showcaseCategories.map(({ category, products }) => ({
-            ...category,
-            href: `/catalog/${encodeURIComponent(category.slug)}`,
-            products: products.map(({ id, images }) => ({ id, images })),
-          }))}
-        />
-      ) : (
-        <section className="store-home-showcase" id="home-categories">
-          <p className="store-home-empty">Категорії незабаром з&apos;являться.</p>
-        </section>
+      {incomplete && (
+        <p className="store-home-section cart-sync-notice" role="status">
+          Частина добірки недоступна. <a href="/">Спробувати ще раз</a>
+        </p>
       )}
+      {showcaseCategories.length ? (
+        <>
+          <nav className="home-shortcuts" aria-label="Швидкий вибір категорії">
+            {showcaseCategories.map(({ category }) => (
+              <Link key={category.id} href={`/catalog/${encodeURIComponent(category.slug)}`}>
+                {category.name} <ArrowRight aria-hidden size={16} />
+              </Link>
+            ))}
+          </nav>
+          <OrangeCategoryShowcase
+            categories={showcaseCategories.map(({ category, products }) => ({
+              ...category,
+              href: `/catalog/${encodeURIComponent(category.slug)}`,
+              products: products.map(({ id, images }) => ({ id, images })),
+            }))}
+          />
+        </>
+      ) : null}
 
       <section className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
@@ -106,7 +104,7 @@ async function StoreHomeCatalog() {
               ))}
             </div>
           ) : (
-            <p className="store-home-empty">Товари незабаром з&apos;являться.</p>
+            <p className="store-home-empty">Спробуйте <Link href="/catalog">переглянути весь каталог</Link>.</p>
           )}
         </div>
       </section>

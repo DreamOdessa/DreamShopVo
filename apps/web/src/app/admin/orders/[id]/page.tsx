@@ -26,6 +26,7 @@ export const metadata: Metadata = {
 
 type AdminOrderPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ list?: string }>;
 };
 
 type HistoryItem = {
@@ -62,6 +63,7 @@ const paymentLabels: Record<string, string> = {
 
 export default async function AdminOrderPage({
   params,
+  searchParams,
 }: AdminOrderPageProps) {
   const { isAdmin, supabase, userId } = await getAdminContext();
 
@@ -74,6 +76,10 @@ export default async function AdminOrderPage({
   }
 
   const { id } = await params;
+  const { list } = await searchParams;
+  const back = typeof list === "string" && list.startsWith("/admin/orders?")
+    ? list
+    : "/admin/orders";
   const [orderResult, historyResult] = await Promise.all([
     supabase
       .from("orders")
@@ -117,7 +123,7 @@ export default async function AdminOrderPage({
           <span>Адмін-панель</span>
           <strong>Замовлення №{order.order_number}</strong>
         </div>
-        <Link className="icon-button" href="/admin/orders" title="До замовлень">
+        <Link className="icon-button" href={back} title="До замовлень">
           <ArrowLeft aria-hidden size={20} strokeWidth={1.8} />
           <span className="sr-only">До замовлень</span>
         </Link>

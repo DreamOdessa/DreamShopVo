@@ -344,3 +344,33 @@
   }
 
 }
+
+.admin-merchandising {
+  margin-block: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-brand-strong);
+}
+
+.admin-merchandising summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.admin-merchandising :is(h3, p, ol) {
+  margin-block: 1rem .5rem;
+}
+
+.admin-merchandising a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.admin-merchandising ol {
+  padding-left: 1.25rem;
+  columns: 2 18rem;
+}

@@ -7,7 +7,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import { createOrder } from "../../app/(store)/checkout/actions";
 import { initialCheckoutState } from "../../app/(store)/checkout/checkout-state";
-import { cartSubtotal } from "../../lib/cart";
+import { cartSubtotal, cartTotals } from "../../lib/cart";
 import { useCart } from "./cart-provider";
 import { NovaPoshtaFields } from "./nova-poshta-fields";
 import { useCartInventorySync } from "./use-cart-inventory-sync";
@@ -66,7 +66,7 @@ export function CheckoutForm({
     inventory.status === "idle" ||
     inventory.status === "loading"
   ) {
-    return <div className="cart-loading" aria-label="Завантаження кошика" />;
+    return <div className="cart-loading" role="status"><span className="sr-only">Завантаження кошика</span></div>;
   }
 
   if (inventory.status === "error") {
@@ -114,10 +114,7 @@ export function CheckoutForm({
   }
 
   const subtotal = cartSubtotal(items);
-  const normalizedDiscount = Math.min(100, Math.max(0, discountPercent));
-  const discountAmount =
-    Math.round(subtotal * normalizedDiscount) / 100;
-  const total = subtotal - discountAmount;
+  const { normalizedDiscount, discountAmount, total } = cartTotals(subtotal, discountPercent);
 
   return (
     <form action={formAction} className="checkout-layout">
@@ -268,9 +265,6 @@ export function CheckoutForm({
               <select defaultValue="cash_on_delivery" name="paymentMethod">
                 <option value="cash_on_delivery">Післяплата</option>
                 <option value="card_on_delivery">Карткою при отриманні</option>
-                <option disabled value="card_online">
-                  Онлайн карткою (скоро)
-                </option>
               </select>
               <small>
                 Переказ на рахунок тимчасово недоступний: реквізити ще

@@ -141,7 +141,7 @@ export default async function CategoryPage({
         </div>
       ) : null}
 
-      <CategoryNav activeSlug={category.slug} categories={categories} />
+      <CategoryNav filters={filters} activeSlug={category.slug} categories={categories} />
       <CatalogToolbar
         action={categoryPath}
         availableOnly={filters.availableOnly}

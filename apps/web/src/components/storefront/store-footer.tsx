@@ -19,6 +19,11 @@ export function StoreFooter() {
           <Link href="/wishlist">Обране</Link>
           <Link href="/account">Акаунт</Link>
         </nav>
+        <details className="store-shipping">
+          <summary>Доставка та оплата</summary>
+          <p>Нова пошта, адресна доставка, за розкладом або таксі. Доставка оплачується окремо.</p>
+          <p>Оплата при отриманні готівкою або карткою.</p>
+        </details>
         <span className="store-footer-copyright">© {new Date().getFullYear()} DreamShop</span>
       </div>
     </footer>

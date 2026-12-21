@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle, Save, Trash2 } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import {
   initialAdminActionState,
@@ -46,9 +46,25 @@ export function ProductEditForm({
     FormData
   >(deleteProduct, initialAdminActionState);
 
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty || updatePending) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, updatePending]);
+
+  useEffect(() => {
+    if (updateState.status === "success") setDirty(false);
+  }, [updateState]);
+
   return (
     <div className="admin-edit-stack">
-      <form action={updateAction} className="admin-form">
+      <form action={updateAction} className="admin-form" onChange={() => setDirty(true)}>
+        {dirty && !updatePending && <p role="status">Є незбережені зміни</p>}
         <input name="productId" type="hidden" value={product.id} />
 
         <div className="admin-form-grid">

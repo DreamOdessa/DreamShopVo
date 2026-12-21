@@ -3,7 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import type { CartItem } from "../../lib/cart";
+import { mergeCartItems, type CartItem } from "../../lib/cart";
 import { useCart } from "./cart-provider";
 
 type RepeatOrderButtonProps = {
@@ -15,7 +15,14 @@ export function RepeatOrderButton({
   items,
   unavailableItemCount,
 }: RepeatOrderButtonProps) {
-  const { addItems, hydrated } = useCart();
+  const { addItems, hydrated, items: current } = useCart();
+  const additions = items.map((product) => ({ product, quantity: product.quantity }));
+  const preview = mergeCartItems(current, additions);
+  const requested = items.reduce((sum, item) => sum + item.quantity, 0);
+  const added = preview.reduce((sum, item) => {
+    const previous = current.find(({ id }) => item.id === id);
+    return sum + Math.max(0, item.quantity - (previous?.quantity ?? 0));
+  }, 0);
   const router = useRouter();
   const hasAvailableItems = items.length > 0;
 
@@ -23,14 +30,9 @@ export function RepeatOrderButton({
     <div className="order-repeat">
       <button
         className="store-primary-action order-repeat-button"
-        disabled={!hydrated || !hasAvailableItems}
+        disabled={!hydrated || !added}
         onClick={() => {
-          addItems(
-            items.map((item) => ({
-              product: item,
-              quantity: item.quantity,
-            })),
-          );
+          addItems(additions);
           router.push("/cart");
         }}
         type="button"
@@ -40,6 +42,9 @@ export function RepeatOrderButton({
           ? "Повторити замовлення"
           : "Товари більше недоступні"}
       </button>
+      {hydrated && added < requested && (
+        <p>Можна додати {added} з {requested} шт. з урахуванням залишків і вмісту кошика.</p>
+      )}
       {unavailableItemCount > 0 ? (
         <p>
           Недоступні позиції не потраплять до кошика: {unavailableItemCount}.

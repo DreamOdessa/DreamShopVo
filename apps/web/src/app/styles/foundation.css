@@ -15,6 +15,21 @@
   --ds-gutter: clamp(1rem, 3vw, 2rem);
   --ds-section: clamp(4rem, 8vw, 7rem);
   --ds-radius: 0.5rem;
+  --ds-radius-field: var(--ds-radius);
+  --ds-radius-card: var(--ds-radius);
+  --ds-target: 2.75rem;
+  --ds-field-height: 3rem;
+  --ds-field-surface: #fff;
+  --ds-field-border: #749291;
+  --ds-focus-ring: var(--ds-brand-strong);
+  --ds-focus-inverse: var(--ds-surface);
+  --ds-feedback-error: #a23f37;
+  --ds-feedback-success: #26714d;
+  --ds-feedback-pending: #80531c;
+  --ds-motion-fast: 160ms;
+  --ds-motion-standard: 200ms;
+  --ds-motion-showcase: 320ms;
+  --ds-motion-ease: ease-out;
   --ds-shadow: 0 18px 46px rgba(8, 63, 73, 0.09);
 }
 
@@ -36,7 +51,7 @@ svg {
 }
 
 :where(button, a, input, select, textarea):focus-visible {
-  outline: 3px solid rgba(13, 91, 102, 0.38);
+  outline: 3px solid var(--ds-focus-ring);
   outline-offset: 3px;
 }
 
@@ -114,7 +129,7 @@ svg {
   background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.78) 48%, transparent 76%);
   content: "";
   transform: translateX(-100%);
-  animation: route-loading-shimmer 1.25s ease-in-out infinite;
+  animation: route-loading-shimmer 1.25s ease-in-out 4;
 }
 
 .route-loading-heading {

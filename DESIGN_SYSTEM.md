@@ -1,43 +1,58 @@
-# DreamShop design-system and parity brief
+# DreamShop design system
 
-This is a versioned implementation reference, not an AI-generated redesign.
-The aqua-and-cream design language is retained as the starting point for future
-product-owner-approved refinements.
+DreamShop uses warm cream surfaces, deep aqua ink and restrained warm accents.
+The storefront keeps the owner's full-screen logo and artwork, with a quieter
+catalog and purchase flow. Manrope is the UI typeface and Cormorant Garamond
+is the storefront display face; both come from Next's font loader with Cyrillic
+and Latin subsets. Admin headings use the UI typeface.
 
-## Tokens and rules
+## Where styles live
 
-Use CSS custom properties in `apps/web/src/app/globals.css`. The active semantic set is `--color-canvas`, `--color-surface`, `--color-surface-muted`, `--color-surface-feature`, `--color-text`, `--color-text-strong`, `--color-text-muted`, `--color-brand`, `--color-brand-strong`, `--color-brand-deep`, `--color-accent`, `--color-success`, `--color-danger`, and `--color-focus`. Layout tokens are `--content-max`, desktop/tablet/mobile gutters, the 4/8/12/16/24/32/48/64 spacing scale, 8/12/20 radii, and fast/standard motion. The visual direction is a calm aqua-and-cream storefront with a single berry accent; typography remains system/installed until a licensed font is selected. Reduced motion is respected. Do not add Tailwind, shadcn, TanStack, RHF, or animation packages by default.
+The root layout loads these styles in order. Keep specificity and responsive
+rules intact when moving legacy CSS; check computed values at the old and new
+breakpoints before removing overrides.
 
-Grid: 1440px desktop content max-width with 24px gutters; 768px tablet with 20px gutters; 390px mobile with 16px gutters. Images need intrinsic dimensions, product-specific alt text, and a visible fallback. Every interactive control needs keyboard focus, target size, disabled/pending feedback and an error message connected to its field.
+1. `globals.css`: legacy reset, routes and components. Existing `--color-*`
+   and spacing properties remain for compatibility with unmigrated rules.
+2. `styles/home-reference.css`: the extracted late owner-reference rules for
+   the header, home hero and category artwork. It keeps the exact former slot
+   before the final design-system overrides.
+3. `styles/foundation.css`: shared layout, tokens, loading geometry and
+   default keyboard focus.
+4. `styles/storefront.css`, `styles/account-auth.css`, `styles/admin.css`:
+   route-specific layout, density, responsive behavior and visual variants.
+   The final storefront hero rules here own the full-screen logo composition.
+5. `styles/controls.css`: semantic field, button, card, focus and feedback
+   treatments shared by public, account, and admin flows. It uses existing
+   class and state attributes; ARIA and visible copy remain in the components.
 
-## Required reference artifacts
+## Shared treatments
 
-Create and commit captures under `docs/design-reference/` before visual
-approval. Each screen needs current screenshots and annotated wireframes at
-1440×900, 768×1024 and 390×844: home, catalog, product, cart, checkout,
-account, admin dashboard, product editor and orders. Include loading, empty,
-error, disabled and success states. The complete technical artifact set is
-indexed in [the capture README](docs/design-reference/README.md), with state
-coverage in the [interaction-state matrix](docs/design-reference/state-matrix.md).
-Product-owner approval remains part of UAT rather than being inferred from
-automated evidence.
-
-## Parity checklist
-
-| Area | Required comparison |
+| Role | Token or implementation |
 | --- | --- |
-| Storefront | hierarchy, product/card imagery, nav, cart and checkout states |
-| Responsive | three viewports, no overflow, readable controls and stable layout |
-| Accessibility | keyboard path, focus return/trap, contrast, headings, alt text, reduced motion |
-| SEO | per-route titles/descriptions/canonical; product JSON-LD; no indexable private routes |
+| Surface, ink, brand | `--ds-canvas`, `--ds-surface`, `--ds-surface-muted`, `--ds-text`, `--ds-muted`, `--ds-brand`, `--ds-brand-strong` |
+| Fields | `--ds-field-border`, `--ds-field-surface`, `--ds-radius-field`, `--ds-field-height`; native checkbox and radio appearances remain distinct |
+| Targets and geometry | `--ds-target` (44px), `--ds-field-height` (48px), `--ds-radius-card`, `--ds-page` (75rem), `--ds-gutter`, `--ds-section` |
+| Keyboard | `--ds-focus-ring` on light surfaces and `--ds-focus-inverse` in the dark storefront header. Wrapped fields show the ring on their outer boundary. |
+| Feedback | `--ds-feedback-error`, `--ds-feedback-success`, and `--ds-feedback-pending`. Use explicit text, proper field associations and live status where appropriate; color alone does not convey state. |
+| Motion | `--ds-motion-fast`, `--ds-motion-standard`, `--ds-motion-showcase`, and `--ds-motion-ease`. Keep movement purposeful and disable nonessential animations/transitions with `prefers-reduced-motion`. |
 
-The current implementation has responsive image `sizes`, loading and fallback
-handling in `product-card.tsx`. On 2026-08-29, the production build was
-reviewed with an isolated local fixture in Chromium, Firefox and WebKit.
-Public storefront, checkout, authenticated account and required admin screens
-were checked at all three target viewports without root horizontal overflow or
-serious/critical axe violations. The reproducible Chromium fixture set contains
-42 captures and 27 annotated SVG wireframes cover the nine required screens.
-Keyboard access to the mobile menu, reduced-motion handling, guest redirects
-and the sign-in return URL are also covered. This is technical
-responsive/accessibility evidence, not product-owner visual approval.
+Keep buttons and links semantically distinct. Preserve pending, disabled,
+empty, and failure states. Pair product images with appropriate `sizes`,
+intrinsic dimensions or a reserved aspect ratio, specific alt text, and a
+visible fallback. Never replace real catalog photos with placeholder art that
+suggests it is the actual product.
+
+## Visual checks
+
+See [reference captures](docs/design-reference/README.md) and the
+[interaction-state matrix](docs/design-reference/state-matrix.md). Captures
+are evidence for the revision that produced them, not visual approval of
+later changes.
+
+Review desktop 1440×900, tablet 768×1024, mobile 390×844, and narrow reflow at
+320px for relevant changes. Check keyboard focus, visible validation, zoom,
+touch targets, layout stability, current loading/empty/error states, and
+reduced motion. Run the Chromium fixture and regenerate affected captures
+when a storefront change alters appearance. Preview production separately
+without publishing or changing catalog data.

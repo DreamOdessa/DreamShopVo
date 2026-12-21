@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 
 const host = "127.0.0.1";
 const mockPort = 9999;
@@ -57,7 +58,10 @@ const products = [
     ingredients: ["манго"],
     is_active: true,
     is_popular: true,
-    media: [],
+    media: [
+      { object_key: "fixture/chips.webp", alt_text: "Тестове фото 1", sort_order: 0 },
+      { object_key: "fixture/chips-2.webp", alt_text: "Тестове фото 2", sort_order: 1 },
+    ],
     name: "Мангові чипси",
     organic: true,
     original_price: null,
@@ -262,8 +266,24 @@ function hasBearerToken(request) {
   return Boolean(authorization?.startsWith("Bearer ") && authorization.split(".").length === 3);
 }
 
-const mockSupabase = createServer((request, response) => {
+const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
+
+  if (url.pathname === "/media/fixture/chips.webp" || url.pathname === "/media/fixture/chips-2.webp") {
+    const file = url.pathname.endsWith("chips-2.webp") ? "chips-2.webp" : "chips.webp";
+    const bytes = await readFile(new URL(`../public/showcase/orange/${file}`, import.meta.url));
+    response.writeHead(200, { "content-type": "image/webp" });
+    response.end(bytes);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/categories" && request.method === "PATCH") {
+    const id = url.searchParams.get("id")?.replace("eq.", "");
+    const category = hasBearerToken(request) && categories.find((entry) => entry.id === id);
+    await new Promise((resolve) => { request.once("end", resolve); request.resume(); });
+    sendJson(response, category ? [{ id }] : []);
+    return;
+  }
 
   if (url.pathname === "/rest/v1/categories") {
     const showInShowcase = url.searchParams.get("show_in_showcase");

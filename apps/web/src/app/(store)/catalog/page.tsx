@@ -76,7 +76,7 @@ export default async function CatalogPage({
         <span>Натуральні смаки для легких перекусів і красивих моментів.</span>
       </header>
 
-      <CategoryNav categories={categories} />
+      <CategoryNav categories={categories} filters={filters} />
       <CatalogToolbar
         action="/catalog"
         availableOnly={filters.availableOnly}

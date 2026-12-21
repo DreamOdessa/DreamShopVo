@@ -18,6 +18,7 @@ export function StoreFooter() {
           <Link href="/catalog">Каталог</Link>
           <Link href="/wishlist">Обране</Link>
           <Link href="/account">Акаунт</Link>
+          <Link href="/delivery">Доставка та оплата</Link>
         </nav>
         <span className="store-footer-copyright">© {new Date().getFullYear()} DreamShop</span>
       </div>

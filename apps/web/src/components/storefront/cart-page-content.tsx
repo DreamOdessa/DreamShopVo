@@ -9,12 +9,14 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
-import { cartSubtotal } from "../../lib/cart";
+import { cartTotals, type CartItem } from "../../lib/cart";
 import { publicMediaUrl } from "../../lib/media-url";
 import { CheckoutProgress } from "./checkout-progress";
 import { useCart } from "./cart-provider";
 import { useCartInventorySync } from "./use-cart-inventory-sync";
+import styles from "./shop-journey.module.css";
 
 const priceFormatter = new Intl.NumberFormat("uk-UA", {
   currency: "UAH",
@@ -22,15 +24,27 @@ const priceFormatter = new Intl.NumberFormat("uk-UA", {
   style: "currency",
 });
 
-export function CartPageContent() {
+export function CartPageContent({ discountPercent }: { discountPercent: number }) {
   const {
     hydrated,
     clear,
     items,
     removeItem,
+    restoreItems,
     updateQuantity,
   } = useCart();
   const inventory = useCartInventorySync();
+  const [removed, setRemoved] = useState<CartItem[]>([]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const undoNotice = removed.length ? (
+    <div className={styles.cartUndo}>
+      <span role="status">{removed.length === 1 ? "Товар видалено." : "Товари видалено."}</span>
+      <button type="button" onClick={() => {
+        restoreItems(removed);
+        setRemoved([]);
+      }}>Повернути до кошика</button>
+    </div>
+  ) : null;
 
   if (
     !hydrated ||
@@ -64,6 +78,7 @@ export function CartPageContent() {
         <PackageOpen aria-hidden size={38} strokeWidth={1.4} />
         <h1 id="cart-title">Кошик порожній</h1>
         <p>Оберіть товари в каталозі, і вони з’являться тут.</p>
+        {undoNotice}
         <Link className="store-primary-action" href="/catalog">
           Перейти до каталогу
         </Link>
@@ -71,7 +86,7 @@ export function CartPageContent() {
     );
   }
 
-  const subtotal = cartSubtotal(items);
+  const { subtotal, percent, discount, total } = cartTotals(items, discountPercent);
   const hasUnavailableItems = items.some((item) => !item.inStock);
   const removeUnavailableItems = () => {
     items
@@ -94,14 +109,24 @@ export function CartPageContent() {
         </p>
       ) : null}
 
+      {undoNotice}
       <div className="cart-layout">
         <section aria-label="Товари у кошику">
           <div className="cart-list-toolbar">
             <span>{items.length} товарних позицій</span>
-            <button onClick={clear} type="button">
+            <button onClick={() => setConfirmClear(!confirmClear)} aria-expanded={confirmClear} aria-controls="cart-confirm-clear" type="button">
               <Trash2 aria-hidden size={16} />
               Очистити кошик
             </button>
+          </div>
+          <div className={styles.cartUndo} id="cart-confirm-clear" hidden={!confirmClear}>
+            <span>Видалити всі товари з кошика?</span>
+            <button type="button" onClick={() => {
+              setRemoved(items);
+              setConfirmClear(false);
+              clear();
+            }}>Так, очистити</button>
+            <button type="button" onClick={() => setConfirmClear(false)}>Скасувати</button>
           </div>
           <div className="cart-items">
             {items.map((item) => (
@@ -180,7 +205,11 @@ export function CartPageContent() {
 
               <button
                 className="cart-remove"
-                onClick={() => removeItem(item.id)}
+                onClick={() => {
+                  setRemoved([item]);
+                  setConfirmClear(false);
+                  removeItem(item.id);
+                }}
                 title={`Видалити ${item.name}`}
                 type="button"
               >
@@ -199,6 +228,12 @@ export function CartPageContent() {
               <dt>Товари</dt>
               <dd>{priceFormatter.format(subtotal)}</dd>
             </div>
+            {discount > 0 ? (
+              <div>
+                <dt>Персональна знижка ({percent}%)</dt>
+                <dd>−{priceFormatter.format(discount)}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Доставка</dt>
               <dd>Оплачується окремо перевізнику</dd>
@@ -206,7 +241,7 @@ export function CartPageContent() {
           </dl>
           <div className="cart-summary-total">
             <span>Разом за товари</span>
-            <strong>{priceFormatter.format(subtotal)}</strong>
+            <strong>{priceFormatter.format(total)}</strong>
           </div>
           {hasUnavailableItems ? (
             <button

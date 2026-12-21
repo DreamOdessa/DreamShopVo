@@ -1,6 +1,7 @@
 import { Search, X } from "lucide-react";
 import Link from "next/link";
 
+import { CatalogSearchInput } from "./catalog-search-input";
 import type { CatalogSort } from "../../lib/catalog-filters";
 
 type CatalogToolbarProps = {
@@ -30,17 +31,10 @@ export function CatalogToolbar({
 
   return (
     <form action={action} className="catalog-toolbar" method="get">
-      <label className="catalog-search-field">
-        <span className="sr-only">Пошук товарів</span>
+      <div className="catalog-search-field">
         <Search aria-hidden size={18} strokeWidth={1.8} />
-        <input
-          defaultValue={search}
-          maxLength={80}
-          name="q"
-          placeholder="Пошук за назвою"
-          type="search"
-        />
-      </label>
+        <CatalogSearchInput label="Пошук товарів" initialValue={search} placeholder="Пошук за назвою" />
+      </div>
 
       <label className="catalog-sort-field">
         <span className="sr-only">Сортування товарів</span>

@@ -1,0 +1,84 @@
+/* Shared primitives for existing semantic controls, without changing markup. */
+:is(.auth-input-wrap, .checkout-field :is(input, select, textarea),
+    .catalog-search-field, .catalog-sort-field select,
+    .admin-form :is(select, textarea), .admin-order-search input,
+    .admin-catalog-filter-form :is(input:not([type="checkbox"]):not([type="radio"]), select)) {
+  border-color: var(--ds-field-border);
+  border-radius: var(--ds-radius-field);
+  background-color: var(--ds-field-surface);
+}
+
+:is(.auth-input-wrap, .checkout-field :is(input, select),
+    .catalog-search-field, .catalog-sort-field select) {
+  min-height: var(--ds-field-height);
+}
+
+:is(.store-primary-action, .store-home-primary-action,
+    .product-card-cart, .auth-provider-button, .auth-primary-button, .profile-save-button,
+    .profile-secondary-button, .admin-submit-button) {
+  min-height: var(--ds-target);
+  transition: background-color var(--ds-motion-fast) var(--ds-motion-ease),
+    border-color var(--ds-motion-fast) var(--ds-motion-ease),
+    color var(--ds-motion-fast) var(--ds-motion-ease),
+    transform var(--ds-motion-fast) var(--ds-motion-ease);
+}
+
+:is(.auth-primary-button, .auth-provider-button) {
+  min-height: var(--ds-field-height);
+}
+
+:is(.cart-summary, .checkout-section, .order-details, .profile-card,
+    .product-card, .category-card, .admin-section,
+    .admin-dashboard-metrics > a, .admin-dashboard-grid > section) {
+  border-radius: var(--ds-radius-card);
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+:is(.checkout-field :is(input, select, textarea), .catalog-sort-field select,
+    .admin-form :is(select, textarea), .admin-row-button, .admin-submit-button,
+    .admin-danger-button, .admin-file-input, .checkout-inline-action):focus-visible,
+:is(.auth-input-wrap, .catalog-search-field, .admin-file-picker):focus-within {
+  outline: 3px solid var(--ds-focus-ring);
+  outline-offset: 3px;
+}
+
+:is(.auth-input-wrap, .catalog-search-field) > input:focus-visible {
+  outline: 0;
+}
+
+.store-page > .store-header :is(a, button):focus-visible {
+  outline-color: var(--ds-focus-inverse);
+}
+
+.checkout-field [aria-invalid="true"] {
+  border-color: var(--ds-feedback-error);
+}
+
+:is(.auth-message-error, .checkout-message-error, .checkout-field-error,
+    .admin-message-error, .admin-inline-message-error, .admin-stock-message.is-error) {
+  color: var(--ds-feedback-error);
+}
+
+:is(.auth-message-success, .checkout-message-success, .admin-message-success,
+    .admin-inline-message-success, .admin-stock-message.is-success) {
+  color: var(--ds-feedback-success);
+}
+
+:is(.auth-message-pending, .checkout-message-pending, .admin-message-pending,
+    .admin-inline-message-pending, .admin-stock-message.is-pending) {
+  color: var(--ds-feedback-pending);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.store-primary-action, .store-home-primary-action,
+      .product-card-cart, .auth-provider-button, .auth-primary-button, .profile-save-button,
+      .profile-secondary-button, .admin-submit-button, .auth-input-wrap) {
+    transition: none;
+  }
+
+  :is(.store-primary-action, .store-home-primary-action,
+      .product-card-cart, .auth-primary-button, .profile-save-button,
+      .profile-secondary-button, .admin-submit-button):hover:not(:disabled) {
+    transform: none;
+  }
+}

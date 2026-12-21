@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, PackageOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, PackageOpen, X } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+
+import styles from "./shop-journey.module.css";
 
 type GalleryImage = {
   altText: string;
@@ -14,102 +16,161 @@ type ProductGalleryProps = {
   productName: string;
 };
 
-export function ProductGallery({
-  images,
-  productName,
-}: ProductGalleryProps) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const selectedImage = images[selectedIndex] ?? images[0];
+export function ProductGallery({ images, productName }: ProductGalleryProps) {
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  const dialog = useRef<HTMLDialogElement>(null);
+  const expand = useRef<HTMLButtonElement>(null);
+  const touch = useRef<{ identifier: number; x: number; y: number } | null>(null);
+  const suppressClickUntil = useRef(0);
+  const selectedIndex = index < images.length ? index : 0;
+  const selectedImage = images[selectedIndex];
   const hasMultipleImages = images.length > 1;
 
-  const selectPrevious = () => {
-    setSelectedIndex((current) =>
-      current === 0 ? images.length - 1 : current - 1,
-    );
+  const change = (direction: number) => {
+    if (!hasMultipleImages) return;
+    setIndex((i) => ((i < images.length ? i : 0) + direction + images.length) % images.length);
   };
 
-  const selectNext = () => {
-    setSelectedIndex((current) =>
-      current === images.length - 1 ? 0 : current + 1,
-    );
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!hasMultipleImages || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      change(event.key === "ArrowLeft" ? -1 : 1);
+    }
   };
+
+  const onTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const start = event.touches[0];
+    touch.current = start && event.touches.length === 1
+      ? { identifier: start.identifier, x: start.clientX, y: start.clientY }
+      : null;
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || !hasMultipleImages) return;
+    const end = Array.from(event.changedTouches).find((point) => point.identifier === start.identifier);
+    if (!end) return;
+    const deltaX = end.clientX - start.x;
+    const deltaY = end.clientY - start.y;
+    if (Math.abs(deltaX) >= 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.35) {
+      suppressClickUntil.current = Date.now() + 260;
+      change(deltaX > 0 ? -1 : 1);
+    }
+  };
+  const touchHandlers = { onTouchStart, onTouchEnd, onTouchCancel: () => { touch.current = null; } };
+
+  const renderPhoto = (fullscreen = false) =>
+    selectedImage && !failed.has(selectedImage.url) ? (
+      <Image
+        key={selectedImage.url}
+        className={styles.galleryImage}
+        alt={selectedImage.altText || productName}
+        fill
+        loading={selectedIndex === 0 && !fullscreen ? "eager" : "lazy"}
+        sizes={fullscreen ? "88vw" : "(max-width: 760px) 100vw, 52vw"}
+        src={selectedImage.url}
+        unoptimized={process.env.NEXT_PUBLIC_E2E_MOCK === "1"}
+        onError={() => setFailed((current) => new Set(current).add(selectedImage.url))}
+      />
+    ) : (
+      <div className={`catalog-image-fallback ${styles.galleryMissing}`}>
+        <PackageOpen aria-hidden size={42} strokeWidth={1.3} />
+        <span>{selectedImage ? "Не вдалося завантажити фото" : "Фото готується"}</span>
+      </div>
+    );
+
+  const renderArrows = (fullscreen = false) => hasMultipleImages ? (
+    <>
+      <button
+        aria-label={fullscreen ? "Попереднє фото у перегляді" : "Попереднє фото"}
+        className="product-gallery-arrow product-gallery-arrow-previous"
+        onClick={() => change(-1)}
+        type="button"
+      >
+        <ChevronLeft aria-hidden size={21} />
+      </button>
+      <button
+        aria-label={fullscreen ? "Наступне фото у перегляді" : "Наступне фото"}
+        className="product-gallery-arrow product-gallery-arrow-next"
+        onClick={() => change(1)}
+        type="button"
+      >
+        <ChevronRight aria-hidden size={21} />
+      </button>
+      <span className="product-gallery-count" aria-live="polite">
+        {selectedIndex + 1} / {images.length}
+      </span>
+    </>
+  ) : null;
 
   return (
     <div className="product-gallery">
       <div
-        className="product-gallery-main"
-        onKeyDown={(event) => {
-          if (!hasMultipleImages) return;
-          if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            selectPrevious();
-          }
-          if (event.key === "ArrowRight") {
-            event.preventDefault();
-            selectNext();
-          }
-        }}
-        tabIndex={hasMultipleImages ? 0 : undefined}
+        className={`product-gallery-main ${styles.galleryTouch}`}
+        onKeyDown={onKeyDown}
+        {...touchHandlers}
       >
-        {selectedImage ? (
-          <Image
-            alt={selectedImage.altText || productName}
-            fill
-            priority
-            sizes="(max-width: 760px) 100vw, 52vw"
-            src={selectedImage.url}
-          />
-        ) : (
-          <div className="catalog-image-fallback">
-            <PackageOpen aria-hidden size={42} strokeWidth={1.3} />
-            <span>Фото готується</span>
-          </div>
-        )}
-        {hasMultipleImages ? (
-          <>
-            <button
-              aria-label="Попереднє фото"
-              className="product-gallery-arrow product-gallery-arrow-previous"
-              onClick={selectPrevious}
-              type="button"
-            >
-              <ChevronLeft aria-hidden size={21} />
-            </button>
-            <button
-              aria-label="Наступне фото"
-              className="product-gallery-arrow product-gallery-arrow-next"
-              onClick={selectNext}
-              type="button"
-            >
-              <ChevronRight aria-hidden size={21} />
-            </button>
-            <span className="product-gallery-count" aria-live="polite">
-              {selectedIndex + 1} / {images.length}
-            </span>
-          </>
-        ) : null}
+        {selectedImage && !failed.has(selectedImage.url) ? (
+          <button
+            aria-label={`Відкрити фото: ${productName}`}
+            className={styles.galleryExpand}
+            onClick={() => {
+              if (Date.now() >= suppressClickUntil.current) dialog.current?.showModal();
+            }}
+            ref={expand}
+            type="button"
+          >
+            {renderPhoto()}
+            <span className={styles.galleryZoom}><Maximize2 aria-hidden size={19} /></span>
+          </button>
+        ) : renderPhoto()}
+        {renderArrows()}
       </div>
 
       {hasMultipleImages ? (
         <div className="product-gallery-thumbnails" aria-label="Фотографії товару">
-          {images.map((image, index) => (
+          {images.map((image, i) => (
             <button
-              aria-label={`Показати фото ${index + 1}`}
-              aria-pressed={selectedIndex === index}
-              key={image.url}
-              onClick={() => setSelectedIndex(index)}
+              aria-label={`Показати фото ${i + 1}`}
+              aria-pressed={selectedIndex === i}
+              key={`${image.url}-${i}`}
+              onClick={() => setIndex(i)}
               type="button"
             >
-              <Image
-                alt=""
-                fill
-                sizes="72px"
-                src={image.url}
-              />
+              {failed.has(image.url) ? <PackageOpen aria-hidden size={18} /> : (
+                <Image alt="" fill sizes="72px" src={image.url} unoptimized={process.env.NEXT_PUBLIC_E2E_MOCK === "1"} />
+              )}
             </button>
           ))}
         </div>
       ) : null}
+
+      <dialog
+        aria-label={`Фото товару: ${productName}`}
+        className={styles.galleryDialog}
+        onClose={() => expand.current?.focus()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+        onKeyDown={onKeyDown}
+        ref={dialog}
+      >
+        <div className={`${styles.galleryDialogStage} ${styles.galleryTouch}`} {...touchHandlers}>
+          {renderPhoto(true)}
+          {renderArrows(true)}
+        </div>
+        <button
+          autoFocus
+          aria-label="Закрити перегляд фото"
+          className={styles.galleryClose}
+          onClick={() => dialog.current?.close()}
+          type="button"
+        >
+          <X aria-hidden size={23} />
+        </button>
+      </dialog>
     </div>
   );
 }

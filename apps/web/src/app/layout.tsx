@@ -8,10 +8,12 @@ import { getSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
 import "./globals.css";
+import "./styles/home-reference.css";
 import "./styles/foundation.css";
 import "./styles/storefront.css";
 import "./styles/account-auth.css";
 import "./styles/admin.css";
+import "./styles/controls.css";
 
 const displayFont = Cormorant_Garamond({
   display: "swap",

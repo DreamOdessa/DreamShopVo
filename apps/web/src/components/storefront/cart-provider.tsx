@@ -15,6 +15,7 @@ import {
   MAX_CART_QUANTITY,
   mergeCartItems,
   reconcileCartItems,
+  restoreMissingCartItems,
   type CartAddition,
   type CartAddResult,
   type CartItem,
@@ -31,6 +32,7 @@ type CartContextValue = {
   itemCount: number;
   items: CartItem[];
   removeItem: (productId: string) => void;
+  restoreItems: (removed: CartItem[]) => void;
   syncItems: (products: CartProduct[]) => void;
   updateQuantity: (productId: string, quantity: number) => void;
 };
@@ -189,6 +191,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((current) => current.filter((item) => item.id !== productId));
   }, []);
 
+  const restoreItems = useCallback((removed: CartItem[]) => {
+    setItems((current) => restoreMissingCartItems(current, removed));
+  }, []);
+
   const syncItems = useCallback((products: CartProduct[]) => {
     setItems((current) => reconcileCartItems(current, products));
   }, []);
@@ -203,6 +209,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       itemCount: items.reduce((count, item) => count + item.quantity, 0),
       items,
       removeItem,
+      restoreItems,
       syncItems,
       updateQuantity,
     }),
@@ -213,6 +220,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       hydrated,
       items,
       removeItem,
+      restoreItems,
       syncItems,
       updateQuantity,
     ],

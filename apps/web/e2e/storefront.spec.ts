@@ -256,6 +256,72 @@ test("adding a product preserves quantity into the cart", async ({ page }) => {
   await expect(page.locator(".cart-quantity input")).toHaveValue("2");
 });
 
+test("home shortcuts, search suggestions and delivery information are usable", async ({ page }) => {
+  await openPublicPage(page);
+  await page.getByRole("link", { name: "Популярні товари", exact: true }).click();
+  await expect(page).toHaveURL(/#home-products$/);
+  await expect(page.getByRole("heading", { name: "Популярні товари" })).toBeInViewport();
+  const quick = page.getByRole("navigation", { name: "Швидкий вибір категорії" });
+  await expect(quick.getByRole("link", { name: "Сиропи" })).toHaveAttribute("href", "/catalog/syrups");
+  await page.getByRole("searchbox", { name: "Назва товару" }).fill("манго");
+  await page.getByRole("list", { name: "Підказки пошуку" }).getByRole("link", { name: "Мангові чипси" }).click();
+  await expect(page.getByRole("heading", { name: "Мангові чипси", level: 1 })).toBeVisible();
+  await page.getByRole("contentinfo").getByRole("link", { name: "Доставка та оплата" }).click();
+  await expect(page.getByRole("heading", { name: "Доставка та оплата" })).toBeVisible();
+});
+
+test("category navigation carries search and available filters", async ({ page }) => {
+  await openPublicPage(page, "/catalog?q=манго&sort=price-asc&available=1");
+  const categories = page.getByRole("navigation", { name: "Категорії товарів" });
+  await categories.getByRole("link", { name: "Фруктові чипси" }).click();
+  await expect(page).toHaveURL(/\/catalog\/fruit-chips\?/);
+  const current = new URL(page.url());
+  expect(current.pathname).toBe("/catalog/fruit-chips");
+  expect(current.searchParams.get("q")).toBe("манго");
+  expect(current.searchParams.get("sort")).toBe("price-asc");
+  expect(current.searchParams.get("available")).toBe("1");
+});
+
+test("the product photo viewer supports arrows, Escape and focus restoration", async ({ page }) => {
+  await openPublicPage(page, "/product/mango-chips");
+  const open = page.getByRole("button", { name: "Відкрити фото: Мангові чипси" });
+  await open.click();
+  const viewer = page.getByRole("dialog", { name: "Фото товару: Мангові чипси" });
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByText("2 / 2")).toBeVisible();
+  await expect(viewer.getByRole("img", { name: "Тестове фото 2" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(viewer).not.toBeVisible();
+  await expect(open).toBeFocused();
+});
+
+test("cart shows account discount and lets the owner undo clearing", async ({ context, page }) => {
+  await authenticateAsFixtureAdmin(context);
+  await seedFixtureCart(page);
+  await openPublicPage(page, "/cart");
+  await expect(page.getByText(/Персональна знижка/)).toBeVisible();
+  await page.getByRole("button", { name: "Очистити кошик" }).click();
+  await expect(page.getByText("Видалити всі товари з кошика?")).toBeVisible();
+  await page.getByRole("button", { name: "Так, очистити" }).click();
+  await expect(page.getByRole("heading", { name: "Кошик порожній" })).toBeVisible();
+  await page.getByRole("button", { name: "Повернути до кошика" }).click();
+  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
+  await expect(page.locator(".cart-quantity input")).toHaveValue("2");
+});
+
+test("showcase settings are admin-only and save permitted fixture changes", async ({ context, page }) => {
+  await openPublicPage(page, "/admin/appearance");
+  await expect(page).toHaveURL(/\/auth$/);
+  await authenticateAsFixtureAdmin(context);
+  await openPublicPage(page, "/admin/appearance");
+  await expect(page.getByRole("heading", { name: "Оформлення магазину", level: 1 })).toBeVisible();
+  const form = page.getByRole("form", { name: "Вітрина: Фруктові чипси" });
+  await form.getByLabel("Порядок").fill("2");
+  await form.getByRole("button", { name: "Зберегти", exact: true }).click();
+  await expect(form.getByRole("status")).toHaveText("Налаштування категорії збережено.");
+});
+
 test("the remaining stock limits quantity before adding", async ({ page }) => {
   await page.addInitScript((item) => {
     localStorage.setItem("dreamshop_cart_v1", JSON.stringify([{ ...item, quantity: 8 }]));

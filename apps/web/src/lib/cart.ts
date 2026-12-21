@@ -30,6 +30,23 @@ export function cartSubtotal(items: CartItem[]) {
   );
 }
 
+export function cartTotals(items: CartItem[], discountPercent: number) {
+  const subtotal = cartSubtotal(items);
+  const percent = Number.isFinite(discountPercent) ? Math.min(100, Math.max(0, discountPercent)) : 0;
+  const discount = Math.round(subtotal * percent) / 100;
+  return { subtotal, percent, discount, total: Math.max(0, subtotal - discount) };
+}
+
+export function restoreMissingCartItems(items: CartItem[], removed: CartItem[]) {
+  const occupied = new Set(items.map(({ id }) => id));
+  const missing = removed.filter(({ id }) => {
+    if (occupied.has(id)) return false;
+    occupied.add(id);
+    return true;
+  });
+  return [...items, ...missing].slice(0, MAX_CART_LINES);
+}
+
 export function cartItemsMatch(first: CartItem[], second: CartItem[]) {
   return (
     first.length === second.length &&

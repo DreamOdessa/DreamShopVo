@@ -301,6 +301,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
+        <p><Link href="/admin/appearance">Оформлення магазину</Link></p>
 
         <div className="admin-content">
           <header className="admin-page-heading">

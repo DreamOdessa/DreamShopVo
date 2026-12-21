@@ -1,12 +1,14 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { getStorefrontHomeCatalog } from "../../lib/catalog";
+import { getCatalogCategories, getStorefrontHomeCatalog } from "../../lib/catalog";
 
+import { CatalogSearchInput } from "./catalog-search-input";
 import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
+import styles from "./shop-journey.module.css";
 
 export function StoreHome() {
   return (
@@ -36,6 +38,9 @@ export function StoreHome() {
               До каталогу
               <ArrowRight aria-hidden size={18} />
             </Link>
+            <a className={styles.heroSecondary} href="#home-products">
+              Популярні товари <ArrowDown aria-hidden size={16} />
+            </a>
           </div>
         </div>
       </section>
@@ -53,21 +58,42 @@ export function StoreHome() {
 }
 
 async function StoreHomeCatalog() {
-  let homeCatalog: Awaited<ReturnType<typeof getStorefrontHomeCatalog>>;
-  try {
-    homeCatalog = await getStorefrontHomeCatalog();
-  } catch (error) {
-    console.error("DreamShop homepage catalog unavailable", error);
+  const [home, categoriesResult] = await Promise.allSettled([
+    getStorefrontHomeCatalog(),
+    getCatalogCategories(),
+  ]);
+  if (home.status === "rejected") {
+    console.error("DreamShop homepage catalog unavailable", home.reason);
     return (
-      <section className="store-home-section store-home-catalog-loading">
+      <section className="store-home-section store-home-catalog-loading" id="home-products">
         <p>Не вдалося завантажити добірку товарів.</p>
         <a href="/">Спробувати ще раз</a>
       </section>
     );
   }
+  const homeCatalog = home.value;
+  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
   const { popularProducts, showcaseCategories } = homeCatalog;
   return (
     <>
+      <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
+        <div>
+          <h2 id="quick-catalog-title">Знайдіть свій смак</h2>
+          <p>Оберіть категорію або знайдіть товар за назвою.</p>
+        </div>
+        <form action="/catalog" role="search" aria-label="Пошук на головній" className={styles.quickSearch}>
+          <label htmlFor="home-catalog-query" className="sr-only">Назва товару</label>
+          <CatalogSearchInput id="home-catalog-query" placeholder="Наприклад, манго" />
+          <button type="submit" aria-label="Шукати в каталозі"><Search aria-hidden size={20} /></button>
+        </form>
+        {categories.length > 0 ? (
+          <nav aria-label="Швидкий вибір категорії" className={styles.categoryLinks}>
+            {categories.map(({ id, name, slug }) => (
+              <Link href={`/catalog/${encodeURIComponent(slug)}`} key={id}>{name}</Link>
+            ))}
+          </nav>
+        ) : null}
+      </section>
       {showcaseCategories.length ? (
         <OrangeCategoryShowcase
           categories={showcaseCategories.map(({ category, products }) => ({

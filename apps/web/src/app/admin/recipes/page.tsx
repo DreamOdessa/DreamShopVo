@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { getApiUrl } from "../../../lib/env";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { editorialClient, editorialPageSize, getEditorialPageNumber } from "../../../lib/store-editorial";
 import { AdminNavigation } from "../admin-navigation";
@@ -31,6 +32,10 @@ export default async function AdminEditorial({
   ]);
 
   const material = selected?.data ?? undefined;
+  const productIds = material?.linked_products?.map(({ product_id }) => product_id) ?? [];
+  const linkedOptions = productIds.length
+    ? await supabase.from("products").select("id,name,slug").in("id", productIds)
+    : { data: [] };
   const currentPage = pageNumber === 1 ? "" : `&page=${pageNumber}`;
 
   return <main className="admin-page">
@@ -48,7 +53,7 @@ export default async function AdminEditorial({
       {entry ? <p><Link href={pageNumber > 1 ? `/admin/recipes?page=${pageNumber}` : "/admin/recipes"}>Створити новий матеріал</Link></p> : null}
       {list.error || categories.error || (entry && (!material || selected?.error)) ?
         <p role="alert">{entry ? "Не вдалося відкрити матеріал." : "Не вдалося завантажити редактор."} Оновіть сторінку або виберіть матеріал зі списку.</p> :
-        <EditorialForm key={material?.id ?? "new"} entry={material} created={saved === "new" && !!material} categories={categories.data ?? []} />}
+        <EditorialForm key={material?.id ?? "new"} entry={material} created={saved === "new" && !!material} categories={categories.data ?? []} apiUrl={getApiUrl()} linkedOptions={linkedOptions.data ?? []} />}
     </section>
     <section className="admin-section" aria-labelledby="editorial-list">
       <h2 id="editorial-list">Матеріали журналу</h2>

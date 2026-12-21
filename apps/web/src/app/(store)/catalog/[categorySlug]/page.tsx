@@ -41,7 +41,11 @@ export async function generateMetadata({
   const category = await getCatalogCategory(categorySlug);
 
   if (!category) {
-    return { title: "Категорію не знайдено - DreamShop" };
+    return {
+      alternates: { canonical: null },
+      robots: { index: false, follow: false },
+      title: "Категорію не знайдено - DreamShop",
+    };
   }
 
   return storefrontMetadata({

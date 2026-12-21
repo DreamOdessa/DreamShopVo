@@ -471,6 +471,19 @@ test("unknown routes show the Ukrainian root 404 page", async ({ page }) => {
   expect(robotsDirectives).toContain("noindex");
 });
 
+test("missing catalog entries do not advertise the homepage or invite indexing", async ({ page }) => {
+  for (const path of ["/product/dreamshop-missing-item", "/catalog/dreamshop-missing-category"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await expect(page.getByRole("heading", { name: "Сторінку не знайдено" })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    const directives = await page.locator('meta[name="robots"]').evaluateAll(
+      (elements) => elements.map((element) => element.getAttribute("content") ?? ""),
+    );
+    expect(directives.length).toBeGreaterThan(0);
+    expect(directives.every((directive) => directive.split(/,\s*/).includes("noindex"))).toBe(true);
+  }
+});
+
 test("homepage canonical and sitemap use the production site URL", async ({ page }) => {
   await openPublicPage(page);
 

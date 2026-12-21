@@ -42,7 +42,11 @@ export async function generateMetadata({
   const product = await getCatalogProduct(productSlug);
 
   if (!product) {
-    return { title: "Товар не знайдено - DreamShop" };
+    return {
+      alternates: { canonical: null },
+      robots: { index: false, follow: false },
+      title: "Товар не знайдено - DreamShop",
+    };
   }
 
   const mainImage = product.images[0];

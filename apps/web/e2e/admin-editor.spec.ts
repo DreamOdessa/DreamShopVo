@@ -8,7 +8,7 @@ test("admin catalog exposes quick edits and bounded bulk choices", async ({ page
   await authenticateAsFixtureAdmin(context);
   await page.goto("/admin");
   const list = page.getByRole("region", { name: "Товари" });
-  const creation = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: "Додати товар" }) });
+  const creation = page.locator("details:visible").filter({ has: page.locator("summary").filter({ hasText: "Додати товар" }) });
   await creation.locator("summary").click();
   await expect(creation.getByRole("checkbox", { name: "Не застосовувати знижки" })).not.toBeChecked();
   await creation.locator("summary").click();

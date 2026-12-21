@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getApiUrl } from "../../../lib/env";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { editorialClient, editorialPageSize, getEditorialPageNumber } from "../../../lib/store-editorial";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { EditorialForm } from "./recipe-form";
 
 export const metadata: Metadata = {
@@ -38,8 +38,7 @@ export default async function AdminEditorial({
     : { data: [] };
   const currentPage = pageNumber === 1 ? "" : `&page=${pageNumber}`;
 
-  return <main className="admin-page">
-    <AdminNavigation active="catalog" />
+  return <AdminWorkspace active="catalog" title="Рецепти">
     <header className="admin-page-heading">
       <div>
         <p>Меню DreamShop</p><h1>Рецепти та ідеї подачі</h1>
@@ -68,5 +67,5 @@ export default async function AdminEditorial({
         {(list.data?.length ?? 0) > editorialPageSize && pageNumber < 5000 ? <>{" "}<Link href={`/admin/recipes?page=${pageNumber + 1}`}>Наступна сторінка</Link></> : null}
       </nav>
     </section>
-  </main>;
+  </AdminWorkspace>;
 }

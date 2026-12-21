@@ -37,7 +37,7 @@ test("category motifs and links stay distinct while outgoing decoration stays cl
   await expect(showcase.getByRole("link", { name: "Перейти до категорії Сиропи" })).toHaveAttribute("href", "/catalog/syrups");
   await expect(showcase.locator("[data-motion-phase=leaving]")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(active.locator(".orange-category-showcase-decoration:visible")).toHaveCount(4);
+  await expect(active.locator(".orange-category-showcase-decoration:visible")).toHaveCount(6);
 });
 
 test("reduced-motion category change updates immediately without retaining an outgoing scene", async ({ page }) => {
@@ -50,6 +50,23 @@ test("reduced-motion category change updates immediately without retaining an ou
   await expect(active).toHaveAttribute("data-composition", "syrups");
   await expect(active).toHaveAttribute("data-motion-phase", "still");
   await expect(showcase.locator("[data-showcase-scene]")).toHaveCount(1);
-  await expect(active.locator(".orange-category-showcase-decoration:visible")).toHaveCount(0);
+  const samples = active.locator(".orange-category-showcase-decoration:visible");
+  await expect(samples).toHaveCount(6);
+  await expect(samples.first()).toHaveCSS("animation-name", "none");
   await expect(active.getByRole("heading", { name: "Сиропи" })).toHaveCSS("animation-name", "none");
+});
+
+test("desktop wheel advances the centered showcase and releases at the last item", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const section = page.locator("#home-categories:visible");
+  await section.evaluate(el => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 90, behavior: "instant" }));
+  await expect(section).toHaveAttribute("data-in-view", "true");
+  await page.mouse.move(720, 480);
+  const before = await page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, 120);
+  await expect(section.locator(".is-active[data-composition]")).toHaveAttribute("data-composition", "syrups");
+  await page.waitForTimeout(600);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
 });

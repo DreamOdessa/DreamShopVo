@@ -1236,3 +1236,26 @@
 @media (min-width: 520px) and (max-width: 1023px) {
   .store-header-with-search .store-header-actions { gap: .5rem; }
 }
+
+.store-main :where(p, li) > a:not([class]),
+.store-main :where(header, section, div) > a:not([class]) {
+  color: var(--ds-brand);
+  text-underline-offset: .2em;
+  text-decoration-thickness: 1px;
+}
+.store-main a:not([class]):hover { color: var(--ds-accent); }
+
+.catalog-heading {
+  max-width: none;
+  padding: clamp(1.15rem, 2.5vw, 2rem);
+  background: linear-gradient(110deg, #e4f3ef, #f5f5ed);
+}
+.catalog-heading h1 { text-wrap: balance; overflow-wrap: anywhere; }
+.catalog-section { margin-top: clamp(2rem, 4vw, 3.5rem); }
+
+@media (max-width: 760px) {
+  .catalog-toolbar { padding: .75rem; gap: .65rem; }
+  .catalog-heading h1 { font-size: clamp(2.2rem, 10vw, 3.35rem); }
+  .orange-category-showcase-controls { left: .75rem; gap: .35rem; }
+  .orange-category-showcase-link { right: .75rem; padding-inline: .5rem; }
+}

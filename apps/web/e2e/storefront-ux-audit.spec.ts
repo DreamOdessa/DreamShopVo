@@ -7,7 +7,7 @@ test("catalog shows a single mobile category strip and clears one filter at a ti
   const nav = page.getByRole("navigation", { name: "Категорії товарів" });
   await expect(nav).toBeVisible();
   await expect(page.getByRole("heading", { name: "Категорії", exact: true })).toHaveCount(0);
-  const filters = page.locator(".catalog-filter-disclosure");
+  const filters = page.locator(".catalog-filter-disclosure:visible");
   await expect(filters).not.toHaveAttribute("open", "");
   await expect(filters.locator("summary")).toContainText("2");
 
@@ -51,11 +51,11 @@ test("product uses a full-size quantity control, stable photo stage and one stoc
   const button = await increment.boundingBox();
   expect(Math.min(button?.width ?? 0, button?.height ?? 0)).toBeGreaterThanOrEqual(44);
   await expect(product.getByText("Можна додати до 9 шт.")).toBeVisible();
-  const stage = page.locator("[data-product-hero=mango-chips]");
+  const stage = page.locator("[data-product-hero=mango-chips]:visible");
   const before = await stage.boundingBox();
   await stage.getByRole("button", { name: "Наступне фото", exact: true }).click();
   await expect(stage.getByText("2 / 2")).toBeVisible();
-  expect((await stage.boundingBox())?.height).toBe(before?.height);
+  expect((await stage.boundingBox())!.height).toBeCloseTo(before!.height, 2);
   await product.locator("summary").getByText("Доставка та оплата", { exact: true }).click();
   await expect(product.getByRole("link", { name: "Умови доставки й оплати" })).toHaveAttribute("href", "/delivery");
 

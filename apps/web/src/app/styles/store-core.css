@@ -1443,6 +1443,9 @@
 }
 
 .cart-loading {
+  display: grid;
+  place-items: center;
+  color: var(--ds-muted);
   min-height: 55svh;
 }
 

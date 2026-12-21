@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { getAdminContext } from "../../../lib/auth/admin";
 import { isStoreBundlesEnabled, storePromotionsEnabled, withStorePromotions } from "../../../lib/store-promotions";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { PromotionForm, PromotionToggle } from "./promotion-form";
 
 export const metadata: Metadata = {
@@ -27,8 +27,7 @@ export default async function AdminPromotionsPage() {
       : Promise.resolve({ data: [], error: null }),
   ]);
   return (
-    <main className="admin-page">
-      <AdminNavigation active="catalog" />
+    <AdminWorkspace active="catalog" title="Акції">
       <header className="admin-page-heading">
         <div>
           <p>Маркетинг</p>
@@ -57,6 +56,6 @@ export default async function AdminPromotionsPage() {
           </ul>
         ) : <p>Ще немає акцій.</p>}
       </section>
-    </main>
+    </AdminWorkspace>
   );
 }

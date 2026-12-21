@@ -9,7 +9,7 @@ import {
   businessDate,
 } from "../../../lib/business/application";
 import styles from "../../../lib/business/business.module.css";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { BusinessModerationForm } from "./moderation-form";
 
 export const metadata: Metadata = {
@@ -44,8 +44,7 @@ export default async function AdminBusinessApplications({ searchParams }: {
     .order("id", { ascending: false })
     .range(offset, offset + perPage - 1);
 
-  return <main className={styles.layout}>
-    <AdminNavigation active="customers" />
+  return <AdminWorkspace active="customers" title="Бізнес-заявки">
     <header className="admin-page-heading">
       <div>
         <p>Співпраця</p>
@@ -83,5 +82,5 @@ export default async function AdminBusinessApplications({ searchParams }: {
       {pageNumber > 1 ? <Link href={`?status=${filter.key}&page=${pageNumber - 1}`}>Попередня</Link> : null}
       {(result.count ?? 0) > offset + perPage && pageNumber < 1000 ? <Link href={`?status=${filter.key}&page=${pageNumber + 1}`}>Наступна</Link> : null}
     </nav> : null}
-  </main>;
+  </AdminWorkspace>;
 }

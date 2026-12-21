@@ -3,13 +3,31 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { publicMediaUrl } from "../../lib/media-url";
 import { firstProductPhoto } from "../../lib/product-media";
 import { ORANGE_SHOWCASE_POSITIONS } from "./orange-showcase-config";
 import { CategoryShowcaseArt, categoryComposition } from "./category-showcase-art";
+import { ShowcaseBurst } from "./showcase-burst";
 import styles from "./category-showcase.module.css";
+
+const artwork = {
+  catalog: [],
+  chips: ["whole-orange", "slice"],
+  powders: ["ripe-strawberry"],
+  sweets: [
+    "pastila-pyramid", "lollipop-strawberry", "candy-purple", "candy-berry",
+    "lollipop-pineapple", "candy-blue",
+  ],
+  syrups: [
+    "syrup-1l", "sample-lavender", "sample-cucumber", "sample-barberry",
+    "sample-cream", "sample-rose", "sample-strawberry",
+  ],
+  flowers: ["flower", "petal"],
+  tea: ["mango-tea"],
+  garnish: ["cocktail-picks", "mini-clip", "duck-pick", "copper-pearls"],
+};
 
 type ShowcaseMedia = { objectKey: string; sortOrder: number };
 
@@ -28,9 +46,10 @@ function ShowcaseScene({ category, phase }: {
   phase: "still" | "entering" | "leaving";
 }) {
   const composition = categoryComposition(category.slug);
-  const photo = category.showcase ?? category.cover ?? category.products
+  const [center, ...pieces] = artwork[composition];
+  const photo = category.showcase ?? (center ? null : category.cover ?? category.products
     .map(({ images }) => firstProductPhoto(images, ({ sortOrder }) => sortOrder))
-    .find(Boolean);
+    .find(Boolean));
 
   return (
     <div
@@ -42,31 +61,39 @@ function ShowcaseScene({ category, phase }: {
     >
       <span className={styles.sceneWash} aria-hidden="true" />
       <h2 data-scene-title>{category.name}</h2>
-      <div aria-hidden="true" className={styles.accentLane}>
-        {ORANGE_SHOWCASE_POSITIONS.map((pose, index) => (
-          <div
-            aria-hidden="true"
-            className={`orange-category-showcase-decoration ${styles.accent} is-${pose.depth}`}
-            data-mobile-hidden={pose.mobile ? undefined : true}
-            key={index}
-            style={{
-              "--orange-decoration-rotation": `${pose.rotation}deg`,
-              "--orange-decoration-scale": pose.scale,
-              "--orange-decoration-x": pose.x,
-              "--orange-decoration-y": pose.y,
-              "--orange-decoration-mobile-x": pose.mobile?.x,
-              "--orange-decoration-mobile-y": pose.mobile?.y,
-            } as CSSProperties}
-          >
-            <CategoryShowcaseArt composition={composition} accent />
-          </div>
-        ))}
-      </div>
+      {composition === "tea" || composition === "powders" ? (
+        <ShowcaseBurst kind={composition} />
+      ) : (
+        <div aria-hidden="true" className={styles.accentLane}>
+          {ORANGE_SHOWCASE_POSITIONS.map((pose, index) => (
+            <div
+              aria-hidden="true"
+              className={`orange-category-showcase-decoration ${styles.accent} is-${pose.depth}`}
+              data-mobile-hidden={pose.mobile ? undefined : true}
+              key={index}
+              style={{
+                "--orange-decoration-rotation": `${pose.rotation}deg`,
+                "--orange-decoration-scale": pose.scale,
+                "--orange-decoration-x": pose.x,
+                "--orange-decoration-y": pose.y,
+                "--orange-decoration-mobile-x": pose.mobile?.x,
+                "--orange-decoration-mobile-y": pose.mobile?.y,
+              } as CSSProperties}
+            >
+              {pieces.length ? (
+                <Image alt="" fill unoptimized src={`/showcase/${pieces[index % pieces.length]}.webp`} />
+              ) : <CategoryShowcaseArt composition={composition} accent />}
+            </div>
+          ))}
+        </div>
+      )}
       <div className={`orange-category-showcase-central-object is-category-product ${styles.artPosition}`} aria-hidden="true">
         <span className={`orange-category-showcase-central-media ${phase !== "leaving" ? "is-active" : ""} ${styles.media}`}>
-          <span className={styles.motif}>
+          {center ? (
+            <Image alt="" fill unoptimized className={styles.cutout} src={`/showcase/${center}.webp`} />
+          ) : <span className={styles.motif}>
             <CategoryShowcaseArt composition={composition} />
-          </span>
+          </span>}
           {photo && (
             <Image
               alt=""
@@ -97,9 +124,51 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
     }, 420);
     return () => window.clearTimeout(timer);
   }, [motion]);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = section.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      node.dataset.inView = "true";
+      observer.disconnect();
+    }, { threshold: 0.3 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const touchStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastSwipe = useRef<number | null>(null);
   const activeIndex = Math.max(0, categories.findIndex(({ id }) => id === motion.activeId));
+  const stepByWheel = useEffectEvent((direction: -1 | 1) => {
+    if (!categories[activeIndex + direction]) return false;
+    go(direction);
+    return true;
+  });
+  useEffect(() => {
+    const node = section.current;
+    if (!node) return;
+    const enabled = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let lastStep = -Infinity;
+    function onWheel(event: WheelEvent) {
+      if (!node || !enabled.matches || event.ctrlKey || event.metaKey || event.shiftKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.cancelable) return;
+      const bounds = node.getBoundingClientRect();
+      // Only advance when the whole scene is readable. Leave both ends open to page scrolling.
+      if (bounds.top < -12 || bounds.top > innerHeight * .21 || bounds.bottom > innerHeight + 28) return;
+      const now = performance.now();
+      if (now - lastStep < 540) {
+        event.preventDefault();
+        return;
+      }
+      if (!event.deltaMode && Math.abs(event.deltaY) < 8) return;
+      if (stepByWheel(event.deltaY > 0 ? 1 : -1)) {
+        lastStep = now;
+        event.preventDefault();
+      }
+    }
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, []);
   const category = categories[activeIndex];
   if (!category) return null;
 
@@ -120,6 +189,7 @@ export function OrangeCategoryShowcase({ categories }: { categories: OrangeShowc
 
   return (
     <section
+      ref={section}
       aria-label="Добірка категорій"
       className={`orange-category-showcase ${styles.showcase}`}
       data-direction={motion.direction === 1 ? "next" : "previous"}

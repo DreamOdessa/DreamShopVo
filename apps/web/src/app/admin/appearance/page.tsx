@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { getHomeAppearance } from "../../../lib/home-appearance";
 import { HomeAppearanceForm } from "./home-appearance-form";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { ShowcaseForm } from "./showcase-form";
 import styles from "./appearance.module.css";
 
@@ -28,8 +28,7 @@ export default async function AppearancePage() {
   ]);
 
   return (
-    <main className={styles.page}>
-      <AdminNavigation active="catalog" />
+    <AdminWorkspace active="catalog" title="Оформлення">
       <header className="admin-page-heading">
         <div>
           <p>Вітрина DreamShop</p>
@@ -75,6 +74,6 @@ export default async function AppearancePage() {
         ) : <p>Ще немає позначених товарів.</p>}
         <Link href="/admin">Перейти до каталогу керування</Link>
       </section>
-    </main>
+    </AdminWorkspace>
   );
 }

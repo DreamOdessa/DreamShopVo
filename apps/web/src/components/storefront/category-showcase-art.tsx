@@ -7,7 +7,7 @@ export function categoryComposition(slug: string): CategoryComposition {
     case "sweets": case "solodoshchi": case "solodoshhi": return "sweets";
     case "syrups": case "syropy": return "syrups";
     case "dried-flowers": case "sukhotsvity": return "flowers";
-    case "natural-teas": case "tea": case "herbal-tea": return "tea";
+    case "natural-cha": case "natural-teas": case "tea": case "herbal-tea": return "tea";
     case "decorations": case "cocktail-decorations": case "dlia-kokteiliv": return "garnish";
     default: return "catalog";
   }

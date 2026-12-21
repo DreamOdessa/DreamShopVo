@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { parseLoyaltyTiers } from "../../../lib/loyalty";
 import { loyaltyClient } from "../../../lib/supabase/loyalty";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { LoyaltySettingsForm } from "./settings-form";
 import styles from "./loyalty.module.css";
 
@@ -24,8 +24,7 @@ export default async function AdminLoyaltyPage() {
   const tiers = parseLoyaltyTiers(data?.tiers);
 
   return (
-    <main className={styles.page}>
-      <AdminNavigation active="customers" />
+    <AdminWorkspace active="customers" title="Лояльність">
       <header className="admin-page-heading">
         <div>
           <p>Покупці DreamShop</p>
@@ -40,6 +39,6 @@ export default async function AdminLoyaltyPage() {
           ? <p role="alert">Не вдалося завантажити налаштування. Перевірте стан бази даних.</p>
           : <LoyaltySettingsForm enabled={data.enabled} tiers={tiers} />}
       </section>
-    </main>
+    </AdminWorkspace>
   );
 }

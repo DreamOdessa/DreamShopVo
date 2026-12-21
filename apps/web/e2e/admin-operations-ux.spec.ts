@@ -8,7 +8,7 @@ test("mobile admin order filters stay selected when opening and returning from a
   const orderList = page.getByRole("region", { name: "Список замовлень" });
   await expect(orderList.getByText("В обробці", { exact: true })).toBeVisible();
   await expect(orderList.getByText(/Нова пошта · Одеса/)).toBeVisible();
-  await page.getByText("Дії", { exact: true }).click();
+  await page.getByRole("region", { name: "Пошук і параметри" }).getByText("Дії", { exact: true }).click();
   const exportLink = page.getByRole("link", { name: "Експорт CSV" });
   await expect(exportLink).toHaveAttribute("href", /\/admin\/orders\/export\?period=all&status=processing|\/admin\/orders\/export\?status=processing&period=all/);
   const csv = await context.request.get("/admin/orders/export?period=all&status=processing");

@@ -214,11 +214,12 @@ test("the homepage keeps its full-screen emblem and disables motion on request",
   const mark = page.locator(".store-home-emblem");
   await expect(page.locator('link[rel="preload"][imagesrcset*="small-icon.png"]')).toHaveCount(0);
   await expect(page.locator('link[rel="preload"][imagesrcset*="logo.png"]')).toHaveCount(1);
-  const catalogLink = page.getByRole("link", { name: "До каталогу", exact: true }).first();
+  const jump = page.locator(".store-home-hero").getByRole("link", { name: "Популярні товари" });
   expect((await mark.boundingBox())?.width).toBeGreaterThan(300);
-  expect((await catalogLink.boundingBox())?.y).toBeLessThan(790);
+  expect((await jump.boundingBox())?.y).toBeLessThan(790);
   await expect(mark).toHaveCSS("animation-name", "none");
-  await catalogLink.click();
+  await jump.click();
+  await page.locator("#home-products").getByRole("link", { name: "Дивитися всі" }).click();
   await expect(page).toHaveURL(/\/catalog$/);
   await expect(page.locator(".store-route-enter")).toHaveCSS("animation-name", "none");
   await expect(page.getByRole("heading", { level: 1, name: "Каталог" })).toBeVisible();
@@ -708,7 +709,7 @@ test("narrow homepage keeps header and hero controls separated", async ({ page }
   const menu = page.locator(".store-menu-toggle");
   const logo = page.locator(".store-logo-link");
   const headerActions = page.locator(".store-header-actions > a");
-  const primaryAction = page.locator(".store-home-primary-action");
+  const primaryAction = page.locator(".store-home-hero").getByRole("link", { name: "Популярні товари" });
 
   const [menuBox, logoBox, primaryBox] = await Promise.all([
     menu.boundingBox(),
@@ -763,7 +764,7 @@ test("showcase keeps category media, label and destination in sync", async ({ pa
     name: "Перейти до категорії Фруктові чипси",
   })).toHaveAttribute("href", "/catalog/fruit-chips");
   await expect(showcase.locator(".orange-category-showcase-central-media.is-active img"))
-    .toHaveAttribute("src", /chips/);
+    .toHaveAttribute("src", /whole-orange/);
 
   await next.click();
   await expect(count).toHaveText("02");
@@ -845,6 +846,7 @@ test("mobile category swipe changes scene without trapping vertical scroll", asy
 
 test("password fields expose an accessible visibility toggle", async ({ page }) => {
   await openPublicPage(page, "/auth");
+  await page.waitForLoadState("load");
 
   const password = page.locator('input[name="password"]');
   const toggle = page.getByRole("button", { name: "Показати пароль" });

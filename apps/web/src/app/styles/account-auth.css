@@ -22,7 +22,7 @@
 }
 
 .auth-heading {
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
 }
 
 .auth-heading h1 {
@@ -405,4 +405,13 @@
 
 .account-order-filters {
   flex-wrap: wrap;
+}
+
+
+.account-notification-count {
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding-inline: .25rem;
+  font-size: .6875rem;
+  font-variant-numeric: tabular-nums;
 }

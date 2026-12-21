@@ -40,6 +40,17 @@ const syrupCategory = {
 };
 
 const categories = [category, hiddenCategory, syrupCategory];
+// Optional visual fixture. Keep the standard two-category tests and production flags intact.
+if (process.env.DREAMSHOP_SHOWCASE_PREVIEW === "1") {
+  for (const [slug, name] of [
+    ["fruit-powders", "Фруктові пудри"], ["sweets", "Солодощі"],
+    ["dried-flowers", "Сухоцвіти"], ["natural-cha", "Натуральні чаї"],
+    ["decorations", "Прикраси для коктейлів"],
+  ]) {
+    const n = categories.length + 1;
+    categories.push({ ...category, id: `11111111-1111-4111-8111-11111111111${n}`, slug, name, sort_order: n });
+  }
+}
 
 const products = [
   {
@@ -124,6 +135,13 @@ const products = [
     weight: "250 мл",
   },
 ];
+if (process.env.DREAMSHOP_SHOWCASE_PREVIEW === "1") {
+  categories.slice(3).forEach((row, i) => {
+    products.push({ ...products[0], category: row, category_id: row.id, is_popular: false,
+      id: `22222222-2222-4222-8222-22222222223${i}`, slug: row.slug + "-preview", name: row.name });
+  });
+}
+
 
 const fixtureAdmin = {
   app_metadata: { role: "admin" },

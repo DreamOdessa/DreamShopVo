@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
 import { getAdminContext } from "../../../lib/auth/admin";
 import { communityClient, getCommunityFlags } from "../../../lib/community/data";
-import { AdminNavigation } from "../admin-navigation";
+import { AdminWorkspace } from "../admin-workspace";
 import { ModerationForm } from "./moderation-form";
 import styles from "./reviews.module.css";
 
@@ -27,8 +27,7 @@ export default async function AdminReviews({ searchParams }: { searchParams: Pro
     .select("id,product_id,rating,body,has_photo,moderation_status,created_at", { count: "exact" })
     .eq("moderation_status", filter.key).order("created_at").order("id").range(offset, offset + 29) : null;
 
-  return <main className={styles.layout}>
-    <AdminNavigation active="catalog" />
+  return <AdminWorkspace active="catalog" title="Відгуки">
     <header className="admin-page-heading"><div><p>Спільнота</p><h1>Модерація відгуків</h1></div><Link href="/admin">До адміністрації</Link></header>
     {!flags.reviews ? <p>Відгуки вимкнено. Увімкніть їх після перевірки налаштувань даних.</p> : <>
       <nav className={styles.filters} aria-label="Статус відгуку">{statuses.map(({ key, label }) =>
@@ -45,5 +44,5 @@ export default async function AdminReviews({ searchParams }: { searchParams: Pro
         {(result?.count ?? 0) > offset + 30 && pageNumber < 1000 ? <Link href={`/admin/reviews?status=${filter.key}&page=${pageNumber + 1}`}>Наступна</Link> : null}
       </nav>
     </>}
-  </main>;
+  </AdminWorkspace>;
 }

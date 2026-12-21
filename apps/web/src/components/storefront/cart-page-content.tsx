@@ -51,7 +51,7 @@ export function CartPageContent({ discountPercent, discountLabel = "Персон
     inventory.status === "idle" ||
     inventory.status === "loading"
   ) {
-    return <div className="cart-loading" aria-label="Завантаження кошика" />;
+    return <div className="cart-loading" role="status">Завантажуємо кошик…</div>;
   }
 
   if (inventory.status === "error") {

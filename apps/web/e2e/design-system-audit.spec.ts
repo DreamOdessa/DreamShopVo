@@ -33,13 +33,13 @@ test("mobile account and wishlist remain reachable without horizontal overflow",
   const logout = page.getByRole("button", { name: "Вийти" });
   await expect(logout).toBeInViewport();
   // Length stress test only: do not edit a profile, even in the fixture.
-  await page.locator("#account-title").evaluate((heading) => {
+  await page.locator("#account-title:visible").evaluate((heading) => {
     heading.textContent = "Вітаємо, " + "ДовгеІмʼя".repeat(9);
   });
   await page.locator(".account-details dd").first().evaluate((email) => {
     email.textContent = "long-address".repeat(9) + "@fixture.invalid";
   });
-  const heading = await page.locator("#account-title").boundingBox();
+  const heading = await page.locator("#account-title:visible").boundingBox();
   expect(heading!.x + heading!.width).toBeLessThanOrEqual(320);
   const bounds = await logout.boundingBox();
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);

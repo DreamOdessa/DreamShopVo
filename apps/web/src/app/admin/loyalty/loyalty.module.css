@@ -50,3 +50,10 @@
 
 .tier button { justify-self: start; min-height: 44px; }
 .actions button { min-height: 44px; }
+.form :global(.admin-row-button) {
+  width: auto;
+  height: auto;
+  padding: .6rem 1rem;
+  background: var(--ds-surface);
+  font-weight: 650;
+}

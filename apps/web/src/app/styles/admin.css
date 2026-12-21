@@ -437,3 +437,75 @@
     min-height: 44px;
   }
 }
+
+/* Secondary editors share the main dashboard's navigation and field rhythm. */
+.admin-settings {
+  overflow-wrap: anywhere;
+}
+.admin-settings .admin-page-heading {
+  align-items: start;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+.admin-settings .admin-page-heading > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.admin-settings .admin-page-heading span {
+  display: block;
+  max-width: 65ch;
+  margin-top: .55rem;
+  color: var(--ds-muted);
+  line-height: 1.55;
+}
+.admin-content a:not([class]) {
+  color: var(--ds-brand);
+  text-underline-offset: .2em;
+}
+.admin-settings :is(.admin-page-heading, nav) > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ds-target);
+  padding: .5rem .85rem;
+  border-radius: var(--ds-radius);
+  border: 1px solid var(--ds-border);
+  background: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.admin-settings nav > a[aria-current],
+.admin-settings :is(.admin-page-heading, nav) > a:hover {
+  background: var(--ds-brand-strong);
+  color: white;
+}
+.admin-settings .admin-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+}
+.admin-settings .admin-form label:not(:has(input[type=checkbox])) {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  font-weight: 620;
+}
+.admin-settings .admin-form :is(input:not([type=checkbox],[type=radio],[type=hidden]), select, textarea) {
+  width: 100%;
+  min-height: var(--ds-field-height);
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius-field);
+  background: white;
+  color: var(--ds-text);
+  padding: .65rem .8rem;
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+}
+.admin-settings section + section { margin-top: 1.5rem; }
+.admin-settings section > h2:first-child { margin-top: 0; }
+@media (max-width: 760px) {
+  .admin-settings { padding-inline: var(--ds-gutter); }
+  .admin-settings :is(section, details) { scroll-margin-top: 4rem; }
+  .admin-page .admin-nav { padding-inline: .35rem; grid-template-columns: 1fr 1.15fr 1.55fr 1.1fr; }
+  .admin-page .admin-nav a { font-size: clamp(.69rem, 3.2vw, .84rem); padding-inline: .1rem; }
+}

@@ -556,10 +556,6 @@ textarea:focus-visible {
     transition-duration: 0.01ms !important;
   }
 
-  .orange-category-showcase-decoration {
-    display: none;
-  }
-
   .orange-category-showcase-central-object:hover {
     scale: 1;
   }

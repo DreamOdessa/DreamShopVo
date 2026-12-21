@@ -1,3 +1,4 @@
+import { AdminWorkspace } from "../../../admin-workspace";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -20,12 +21,12 @@ export default async function ProductFactsPage({ params }: { params: Promise<{ p
     supabase.from("site_settings").select("value,is_public").eq("key", productFactsKey(productId)).maybeSingle(),
   ]);
   if (!product.data) notFound();
-  return <main className={styles.page}>
+  return <AdminWorkspace active="catalog" title="Етикетка">
     <section className={styles.panel}>
       <Link href={`/admin/products/${productId}`}>До редагування товару</Link>
       <h1>Дані на етикетці: {product.data.name}</h1>
       {settings.error ? <p role="alert">Не вдалося завантажити дані товару.</p> :
         <FactsForm facts={normalizeProductFacts(settings.data?.value)} published={Boolean(settings.data?.is_public)} productId={productId} />}
     </section>
-  </main>;
+  </AdminWorkspace>;
 }

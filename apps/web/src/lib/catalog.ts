@@ -276,7 +276,9 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
       }))
       .filter(({ products }) => products.length > 0),
   } satisfies StorefrontHomeCatalog;
-}, ["storefront-home-catalog-embedded"], {
+}, [process.env.NEXT_PUBLIC_E2E_MOCK === "1" && process.env.DREAMSHOP_SHOWCASE_PREVIEW === "1"
+  ? "storefront-home-showcase-preview"
+  : "storefront-home-catalog-embedded"], {
   revalidate: 300,
   tags: [CATALOG_CACHE_TAG],
 });

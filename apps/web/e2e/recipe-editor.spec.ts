@@ -11,7 +11,7 @@ test("editorial drafts stay private and a serving idea can be published, edited 
     await authenticateAsFixtureAdmin(context);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/recipes");
-    await page.getByLabel("Тип матеріалу").selectOption("serving");
+    await page.getByLabel("Тип матеріалу").filter({ visible: true }).selectOption("serving");
     await page.getByLabel("Назва", { exact: true }).fill("Подача з лимоном");
     await page.getByLabel("Короткий опис").fill("Свіжий цитрус до високої склянки.");
     await page.getByLabel("Ідея подачі", { exact: true }).fill("Закріпіть скибочку лимона на краю склянки.");

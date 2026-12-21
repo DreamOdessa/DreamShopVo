@@ -11,6 +11,7 @@ describe("category editorial compositions", () => {
     ["syropy", "syrups"],
     ["dried-flowers", "flowers"],
     ["natural-teas", "tea"],
+    ["natural-cha", "tea"],
     ["decorations", "garnish"],
     ["dlia-kokteiliv", "garnish"],
     ["new-catalog-category", "catalog"],

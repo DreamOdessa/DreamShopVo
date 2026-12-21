@@ -32,7 +32,10 @@ test("buyer submits to admin, sees rejection, reapplies and receives a permanent
     await submit(buyerPage, "Кав’ярня для тесту");
     await adminPage.goto("/admin/business-applications?application=b2000000-0000-4000-8000-000000000001");
     await expect(adminPage.getByRole("heading", { name: "Кав’ярня для тесту" })).toBeVisible();
-    await expect(adminPage.getByText("вулиця Тестова, 21")).toBeVisible();
+    const application = adminPage.getByRole("listitem").filter({
+      has: adminPage.getByRole("heading", { name: "Кав’ярня для тесту", exact: true }),
+    });
+    await expect(application.getByText("вулиця Тестова, 21", { exact: true })).toBeVisible();
     await adminPage.getByRole("textbox", { name: "Коментар для закладу" }).fill("Уточніть контактні дані");
     await adminPage.getByRole("button", { name: "Відхилити заявку" }).click();
     await expect(adminPage.getByText(/ · Відхилено$/)).toBeVisible();

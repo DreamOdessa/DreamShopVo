@@ -109,6 +109,7 @@ const products = [
     description: "Сироп для тестового каталогу.",
     id: "77777777-7777-4777-8777-777777777777",
     in_stock: true,
+    ingredients: [],
     is_active: true,
     is_popular: false,
     media: [],

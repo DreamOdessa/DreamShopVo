@@ -357,7 +357,7 @@ test("the cart survives navigation when browser storage is blocked", async ({ pa
   await page.getByRole("button", { name: "Додати: Мангові чипси", exact: true }).click();
   await expect(page.getByRole("button", { name: "Додано до кошика: Мангові чипси", exact: true })).toBeVisible();
   await page.locator(".store-header").getByRole("link", { name: /^Кошик/ }).click();
-  await expect(page.getByRole("link", { name: "Мангові чипси" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Кошик", exact: true }).getByRole("link", { name: "Мангові чипси", exact: true })).toBeVisible();
 });
 
 test("cart inventory shows retry after a broken request without losing items", async ({ page }) => {

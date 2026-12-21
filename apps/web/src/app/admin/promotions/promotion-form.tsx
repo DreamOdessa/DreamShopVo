@@ -6,26 +6,38 @@ import { type PromotionResult, savePromotion, setPromotionEnabled } from "./acti
 
 const initial: PromotionResult = { status: "idle", message: "" };
 
-export function PromotionForm({ products }: { products: { id: string; name: string }[] }) {
+export function PromotionForm({ bundlesEnabled, products }: { bundlesEnabled: boolean; products: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(savePromotion, initial);
   const [kind, setKind] = useState("code");
+  const [term, setTerm] = useState("temporary");
 
   return (
     <form action={action} className="admin-form">
-      <label>Тип акції
+      {bundlesEnabled ? <label>Тип акції
         <select name="kind" value={kind} onChange={(event) => setKind(event.target.value)}>
           <option value="code">Промокод</option>
           <option value="bundle">Разом дешевше</option>
         </select>
-      </label>
+      </label> : <input type="hidden" name="kind" value="code" />}
       <label>Назва або опис знижки<input name="label" maxLength={100} required /></label>
       <label>Знижка, %<input name="percent" type="number" min={1} max={100} required /></label>
       <label>Перший день дії (UTC, необов’язково)<input name="start" type="date" /></label>
-      <label>Останній день дії (UTC, необов’язково)<input name="end" type="date" /></label>
       {kind === "code" ? (
-        <label>Промокод<input name="code" maxLength={32} autoCapitalize="characters" required /></label>
+        <>
+          <label>Строк дії
+            <select name="term" value={term} onChange={(event) => setTerm(event.target.value)}>
+              <option value="temporary">Тимчасовий</option>
+              <option value="permanent">Безстроковий</option>
+            </select>
+          </label>
+          {term === "temporary" ? (
+            <label>Останній день дії (UTC, включно)<input name="end" type="date" required /></label>
+          ) : <p>Діє, доки адміністратор не вимкне код.</p>}
+          <label>Промокод<input name="code" minLength={6} maxLength={32} autoCapitalize="characters" required /></label>
+        </>
       ) : (
         <>
+          <label>Останній день дії (UTC, необов’язково)<input name="end" type="date" /></label>
           <p>Оберіть від двох до шести різних товарів, по одній одиниці кожного в наборі.</p>
           {Array.from({ length: 6 }, (_, index) => (
             <label key={index}>Товар {index + 1}

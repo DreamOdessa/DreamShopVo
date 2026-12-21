@@ -17,6 +17,7 @@ type CheckoutFormProps = {
   apiUrl: string;
   discountPercent: number;
   promotionsEnabled: boolean;
+  manualPromoInput: boolean;
   initialAddress: {
     city: string;
     deliveryDetails: string;
@@ -41,6 +42,7 @@ export function CheckoutForm({
   apiUrl,
   discountPercent,
   promotionsEnabled,
+  manualPromoInput,
   initialAddress,
   initialProfile,
 }: CheckoutFormProps) {
@@ -142,7 +144,7 @@ export function CheckoutForm({
   const discountAmount = quote?.savings ?? localTotals.discount;
   const total = quote?.merchandise_total ?? localTotals.total;
   const discountLabel = quote?.discount_label ?? `Знижка ${localTotals.percent}%`;
-  const unsubmittedCode = normalizePromoCode(promoDraft) !== appliedPromoCode;
+  const unsubmittedCode = manualPromoInput && normalizePromoCode(promoDraft) !== appliedPromoCode;
 
   return (
     <form action={formAction} className="checkout-layout">
@@ -336,6 +338,7 @@ export function CheckoutForm({
         </ul>
         {promotionsEnabled ? (
           <div className="checkout-promotion">
+            {manualPromoInput ? <>
             <label className="checkout-field">
               <span>Промокод (необов’язково)</span>
               <input autoCapitalize="characters" autoComplete="off" maxLength={32}
@@ -350,6 +353,7 @@ export function CheckoutForm({
                 Прибрати код
               </button>
             ) : null}
+            </> : <Link href="/account#account-promotions">Активувати промокод в акаунті</Link>}
             {currentQuote?.message || state.status === "error" ? (
               <button type="button" className="checkout-inline-action" onClick={() => setQuoteRefresh((value) => value + 1)}>
                 Оновити підсумок

@@ -24,7 +24,7 @@ const priceFormatter = new Intl.NumberFormat("uk-UA", {
   style: "currency",
 });
 
-export function CartPageContent({ discountPercent }: { discountPercent: number }) {
+export function CartPageContent({ discountPercent, discountLabel = "Персональна знижка" }: { discountPercent: number; discountLabel?: string }) {
   const {
     hydrated,
     clear,
@@ -230,7 +230,7 @@ export function CartPageContent({ discountPercent }: { discountPercent: number }
             </div>
             {discount > 0 ? (
               <div>
-                <dt>Персональна знижка ({percent}%)</dt>
+                <dt>{discountLabel} ({percent}%)</dt>
                 <dd>−{priceFormatter.format(discount)}</dd>
               </div>
             ) : null}

@@ -295,6 +295,16 @@ function hasBearerToken(request) {
 }
 
 let accountClockFailures = 0;
+const fixturePromo = { label: "Персональний промокод", percent: 25, ends_at: null };
+let fixturePromoClaimed = false;
+let promoDraft = null;
+let savedPromotionOrder = null;
+
+async function readJson(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString() || "{}");
+}
 
 const mockSupabase = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://${host}:${mockPort}`);
@@ -388,7 +398,7 @@ const mockSupabase = createServer(async (request, response) => {
   if (url.pathname === "/rest/v1/orders") {
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
     const rows = exactId
-      ? [order, testCheckoutOrder, shippedOrder, testPromotionOrder].filter((entry) => entry.id === exactId)
+      ? [order, testCheckoutOrder, shippedOrder, savedPromotionOrder ?? testPromotionOrder].filter((entry) => entry.id === exactId)
       : [order];
     const owner = url.searchParams.get("user_id")?.replace("eq.", "");
     const scoped = owner ? rows.filter((entry) => entry.user_id === owner) : rows;
@@ -432,7 +442,29 @@ const mockSupabase = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/rest/v1/store_promotions") {
-    sendJson(response, [promotionBundle]);
+    if (request.method === "POST") {
+      promoDraft = { ...(await readJson(request)), id: "a1313131-1313-4313-8313-131313131313" };
+      sendJson(response, []);
+    } else if (request.method === "PATCH" && promoDraft) {
+      promoDraft = { ...promoDraft, ...(await readJson(request)) };
+      sendJson(response, { id: promoDraft.id });
+    } else {
+      const all = [promotionBundle, ...(promoDraft ? [promoDraft] : [])];
+      const filter = url.searchParams.get("kind");
+      sendJson(response, filter ? all.filter(({ kind }) => filter === `eq.${kind}`) : all);
+    }
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/rpc/claim_store_promo_code") {
+    const { p_code } = await readJson(request);
+    if (hasBearerToken(request) && p_code === "FIXTURE25") fixturePromoClaimed = true;
+    sendJson(response, hasBearerToken(request) && p_code === "FIXTURE25" ? [fixturePromo] : []);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/rpc/get_claimed_store_promo_codes") {
+    sendJson(response, hasBearerToken(request) && fixturePromoClaimed ? [fixturePromo] : []);
     return;
   }
 
@@ -458,21 +490,23 @@ const mockSupabase = createServer(async (request, response) => {
     }
     const prices = new Map(products.map(({ id, price }) => [id, price]));
     const subtotal = lines.reduce((sum, item) => sum + prices.get(item.productId) * item.quantity, 0);
-    const paired = promotionBundle.product_ids.every((id) => lines.some((item) => item.productId === id));
-    const kind = code ? "code" : paired ? "bundle" : "personal";
-    const savings = kind === "bundle" ? 33.5 : Math.round(subtotal * (code ? 25 : 5)) / 100;
+    const saved = fixturePromoClaimed && process.env.DREAMSHOP_BUNDLES_ENABLED !== "true";
+    const paired = process.env.DREAMSHOP_BUNDLES_ENABLED === "true" && promotionBundle.product_ids.every((id) => lines.some((item) => item.productId === id));
+    const kind = code || saved ? "code" : paired ? "bundle" : "personal";
+    const savings = kind === "bundle" ? 33.5 : Math.round(subtotal * (code || saved ? 25 : 5)) / 100;
     const total = subtotal - savings;
     if (url.pathname.endsWith("/quote_store_order")) {
       sendJson(response, [{ item_subtotal: subtotal, savings, merchandise_total: total,
-        discount_source: kind, discount_label: code ? "Тестовий промокод" : paired ? promotionBundle.label : "Персональна знижка" }]);
+        discount_source: kind, discount_label: saved ? fixturePromo.label : code ? "Тестовий промокод" : paired ? promotionBundle.label : "Персональна знижка" }]);
       return;
     }
     if (expected !== total) {
       jsonError(400, "P0001", "Checkout quote changed");
       return;
     }
-    sendJson(response, [{ order_id: code ? testPromotionOrder.id : testCheckoutOrder.id,
-      order_number: code ? testPromotionOrder.order_number : testCheckoutOrder.order_number, total }]);
+    if (saved) savedPromotionOrder = { ...testPromotionOrder, subtotal, discount_amount: savings, total };
+    sendJson(response, [{ order_id: code || saved ? testPromotionOrder.id : testCheckoutOrder.id,
+      order_number: code || saved ? testPromotionOrder.order_number : testCheckoutOrder.order_number, total }]);
     return;
   }
 

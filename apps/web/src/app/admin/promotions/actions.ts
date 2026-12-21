@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getAdminContext } from "../../../lib/auth/admin";
-import { normalizePromoCode, storePromotionsEnabled, validPromoCode, withStorePromotions } from "../../../lib/store-promotions";
+import { isStoreBundlesEnabled, normalizePromoCode, storePromotionsEnabled, validPromoCode, withStorePromotions } from "../../../lib/store-promotions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -39,10 +39,14 @@ export async function savePromotion(_previous: PromotionResult, form: FormData):
   const rawPercent = getText(form, "percent");
   const code = normalizePromoCode(getText(form, "code"));
   const start = dateBoundary(getText(form, "start"), false);
-  const end = dateBoundary(getText(form, "end"), true);
+  const term = getText(form, "term");
+  const end = kind === "code" && term === "permanent" ? null : dateBoundary(getText(form, "end"), true);
   const productIds = Array.from({ length: 6 }, (_, index) => getText(form, `product${index}`)).filter(Boolean);
 
   if (kind !== "code" && kind !== "bundle") return error("Виберіть тип акції.");
+  if (kind === "bundle" && !isStoreBundlesEnabled()) return error("Добірки поки вимкнено.");
+  if (kind === "code" && term !== "temporary" && term !== "permanent") return error("Виберіть строк дії промокоду.");
+  if (kind === "code" && term === "temporary" && !end) return error("Укажіть останній день дії промокоду.");
   if (label.length < 2 || label.length > 100 || !/^\d{1,3}$/.test(rawPercent) || +rawPercent < 1 || +rawPercent > 100) {
     return error("Заповніть назву та вкажіть цілий відсоток від 1 до 100.");
   }
@@ -80,8 +84,10 @@ export async function setPromotionEnabled(_previous: PromotionResult, form: Form
   const id = getText(form, "id");
   const enabled = getText(form, "enabled");
   if (!UUID.test(id) || (enabled !== "true" && enabled !== "false")) return error("Некоректні дані акції.");
-  const response = await withStorePromotions(context.supabase).from("store_promotions")
-    .update({ enabled: enabled === "true" }).eq("id", id).select("id").maybeSingle();
+  const query = withStorePromotions(context.supabase).from("store_promotions")
+    .update({ enabled: enabled === "true" }).eq("id", id);
+  const response = await (isStoreBundlesEnabled() ? query : query.eq("kind", "code"))
+    .select("id").maybeSingle();
   if (response.error || !response.data) return error("Не вдалося оновити акцію.");
   revalidatePath("/admin/promotions");
   revalidatePath("/offers");

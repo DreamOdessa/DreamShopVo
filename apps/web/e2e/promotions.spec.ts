@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { authenticateAsFixtureAdmin } from "./authenticated-fixture";
 
-test.skip(process.env.DREAMSHOP_PROMOTIONS_ENABLED !== "true", "Requires the opt-in promotion fixture");
+test.skip(process.env.DREAMSHOP_PROMOTIONS_ENABLED !== "true" || process.env.DREAMSHOP_BUNDLES_ENABLED !== "true", "Requires the legacy bundle fixture");
 
 test("bundle, invalid code, accepted quote and order confirmation", async ({ context, page }) => {
   await authenticateAsFixtureAdmin(context);

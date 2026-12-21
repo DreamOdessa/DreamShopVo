@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { CheckoutField, CheckoutState } from "./checkout-state";
 import { normalizePhone } from "../../../lib/phone";
-import { normalizePromoCode, storePromotionsEnabled, type StoreOrderQuote, validPromoCode, withStorePromotions } from "../../../lib/store-promotions";
+import { isStoreBundlesEnabled, normalizePromoCode, storePromotionsEnabled, type StoreOrderQuote, validPromoCode, withStorePromotions } from "../../../lib/store-promotions";
 import type { Database } from "../../../lib/supabase/database.types";
 import { createClient } from "../../../lib/supabase/server";
 
@@ -101,7 +101,7 @@ type CheckoutQuoteResult = { quote: StoreOrderQuote; message?: never } | { quote
 export async function quoteCheckoutOrder(value: string, codeValue: string): Promise<CheckoutQuoteResult> {
   if (!storePromotionsEnabled()) return { message: "Акції вимкнено." };
   const items = typeof value === "string" && value.length <= 5000 ? parseItems(value) : null;
-  const code = typeof codeValue === "string" && codeValue.length <= 64 ? normalizePromoCode(codeValue) : "!";
+  const code = !isStoreBundlesEnabled() ? "" : typeof codeValue === "string" && codeValue.length <= 64 ? normalizePromoCode(codeValue) : "!";
   if (!items || (code && !validPromoCode(code))) return { message: "Перевірте кошик і промокод." };
 
   const supabase = await createClient();
@@ -135,7 +135,7 @@ export async function createOrder(
   const note = valueFrom(formData, "note");
   const checkoutToken = valueFrom(formData, "checkoutToken");
   const offersEnabled = storePromotionsEnabled();
-  const promoCode = offersEnabled ? normalizePromoCode(valueFrom(formData, "appliedPromoCode")) : "";
+  const promoCode = isStoreBundlesEnabled() ? normalizePromoCode(valueFrom(formData, "appliedPromoCode")) : "";
   const expectedTotal = valueFrom(formData, "expectedPromotionTotal");
 
   if (offersEnabled && ((promoCode && !validPromoCode(promoCode)) || !/^\d{1,10}(?:\.\d{1,2})?$/.test(expectedTotal))) {

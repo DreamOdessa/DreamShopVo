@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AddBundleButton } from "../../../components/storefront/add-bundle-button";
 import { getCatalogProductsByIds } from "../../../lib/catalog";
-import { storePromotionsEnabled, withStorePromotions } from "../../../lib/store-promotions";
+import { isStoreBundlesEnabled, withStorePromotions } from "../../../lib/store-promotions";
 import { createPublicClient } from "../../../lib/supabase/public";
 import styles from "./offers.module.css";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const money = new Intl.NumberFormat("uk-UA", { style: "currency", currency: "UAH" });
 
 export default async function OffersPage() {
-  if (!storePromotionsEnabled()) notFound();
+  if (!isStoreBundlesEnabled()) notFound();
 
   const { data: offers, error } = await withStorePromotions(createPublicClient())
     .from("store_promotions")

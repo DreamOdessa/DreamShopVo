@@ -24,6 +24,7 @@ import {
   orderStatusLabels,
   type OrderStatus,
 } from "../../lib/orders";
+import { storePromotionsEnabled, withStorePromotions } from "../../lib/store-promotions";
 import { createClient } from "../../lib/supabase/server";
 import { isFutureJwtError } from "../../lib/supabase/fetch";
 import { isTelegramAuthEmail } from "../../lib/auth/telegram";
@@ -35,6 +36,7 @@ import {
 } from "./actions";
 import { AccountLoyalty } from "./account-loyalty";
 import { DeleteAddressButton } from "./delete-address-button";
+import { AccountPromotionForm } from "./promotion-form";
 import { ProfileForm } from "./profile-form";
 import { StoreFooter } from "../../components/storefront/store-footer";
 import { StoreHeader } from "../../components/storefront/store-header";
@@ -97,6 +99,8 @@ const dateFormatter = new Intl.DateTimeFormat("uk-UA", {
   timeZone: "Europe/Kyiv",
 });
 
+const promotionDateFormatter = new Intl.DateTimeFormat("uk-UA", { dateStyle: "medium", timeZone: "UTC" });
+
 const notificationDateFormatter = new Intl.DateTimeFormat("uk-UA", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -128,11 +132,13 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     ? orderFilterValue
     : "all";
 
+  const promotionsEnabled = storePromotionsEnabled();
   const [
     initialProfileResult,
     ordersResult,
     notificationsResult,
     addressResult,
+    claimedPromotions,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -164,6 +170,12 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       .eq("user_id", userId)
       .order("is_default", { ascending: false })
       .order("updated_at", { ascending: false }),
+    promotionsEnabled
+      ? withStorePromotions(supabase).rpc("get_claimed_store_promo_codes").then(
+          (result) => ({ data: result.data, error: result.error }),
+          () => ({ data: null, error: true }),
+        )
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (initialProfileResult.error) {
@@ -371,6 +383,31 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         </Link>
       </nav>
 
+      {promotionsEnabled ? (
+        <section aria-labelledby="account-promo-title" className="account-profile-section" id="account-promotions">
+          <div className="account-section-heading">
+            <h2 id="account-promo-title">Промокоди</h2>
+            <p>Активуйте код один раз. Під час оформлення застосуємо найвигіднішу доступну знижку на товари.</p>
+          </div>
+          <div className="profile-settings">
+            <AccountPromotionForm />
+            <div className="profile-card">
+              <h3>Активні промокоди</h3>
+              {claimedPromotions.error ? <p>Не вдалося завантажити промокоди. Оновіть сторінку, щоб перевірити.</p> :
+                claimedPromotions.data?.length ? (
+                  <ul>
+                    {claimedPromotions.data.map(({ label, percent, ends_at }, index) => (
+                      <li key={`${label}-${percent}-${ends_at}-${index}`}>
+                        <strong>{label}: −{percent}%</strong>{" · "}
+                        {ends_at ? `до ${promotionDateFormatter.format(new Date(Date.parse(ends_at) - 1))} включно (UTC)` : "без кінцевої дати"}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p>У вас ще немає активних промокодів.</p>}
+            </div>
+          </div>
+        </section>
+      ) : null}
       <AccountLoyalty supabase={supabase} userId={userId} />
 
       <section

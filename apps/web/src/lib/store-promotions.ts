@@ -15,6 +15,8 @@ export type StorePromotion = {
   created_at: string;
 };
 
+export type ClaimedPromotion = { label: string; percent: number; ends_at: string | null };
+
 export type StoreOrderQuote = {
   item_subtotal: number;
   savings: number;
@@ -36,6 +38,14 @@ type PromotionsDatabase = {
       };
     };
     Functions: Public["Functions"] & {
+      claim_store_promo_code: {
+        Args: { p_code: string };
+        Returns: ClaimedPromotion[];
+      };
+      get_claimed_store_promo_codes: {
+        Args: Record<never, never>;
+        Returns: ClaimedPromotion[];
+      };
       quote_store_order: {
         Args: { p_items: ExistingOrder["Args"]["p_items"]; p_promotion_code: string };
         Returns: StoreOrderQuote[];
@@ -56,6 +66,10 @@ export function withStorePromotions(client: SupabaseClient<Database>) {
 
 export function storePromotionsEnabled() {
   return process.env.DREAMSHOP_PROMOTIONS_ENABLED === "true";
+}
+
+export function isStoreBundlesEnabled() {
+  return storePromotionsEnabled() && process.env.DREAMSHOP_BUNDLES_ENABLED === "true";
 }
 
 export function normalizePromoCode(raw: string) {

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { CheckoutForm } from "../../../components/storefront/checkout-form";
 import { CheckoutProgress } from "../../../components/storefront/checkout-progress";
 import { getApiUrl } from "../../../lib/env";
-import { storePromotionsEnabled } from "../../../lib/store-promotions";
+import { isStoreBundlesEnabled, storePromotionsEnabled } from "../../../lib/store-promotions";
 import { createClient } from "../../../lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -79,6 +79,7 @@ export default async function CheckoutPage() {
       <CheckoutForm
         apiUrl={getApiUrl()}
         promotionsEnabled={storePromotionsEnabled()}
+        manualPromoInput={isStoreBundlesEnabled()}
         discountPercent={Number(profile?.discount_percent ?? 0)}
         initialAddress={
           address

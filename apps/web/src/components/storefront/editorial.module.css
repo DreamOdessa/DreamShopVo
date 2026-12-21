@@ -1,0 +1,165 @@
+.editorial {
+  display: grid;
+  gap: clamp(1.35rem, 4vw, 3rem);
+  padding-block: clamp(1.75rem, 6vw, 4rem);
+}
+
+.editorial > :global(.store-primary-action) { justify-self: start; }
+
+.intro {
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+}
+
+.intro h1 { text-wrap: balance; }
+.intro span { display: block; max-width: 62ch; line-height: 1.6; }
+.editorial :is(h2, h3) { margin-block: 0 .55rem; color: var(--ds-brand-strong); }
+.editorial :is(p, li) { line-height: 1.6; }
+
+.recipeIndex, .pairings div, .audienceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.recipeIndex a, .pairings a, .audienceLinks a {
+  display: inline-flex;
+  gap: .4rem;
+  min-height: var(--ds-target);
+  align-items: center;
+  padding: .4rem .65rem;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  color: var(--ds-brand-strong);
+  font-size: .88rem;
+  font-weight: 700;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+
+.recipeIndex a span {
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-accent);
+}
+
+.recipeIndex a:hover, .pairings a:hover, .audienceLinks a:hover { background: var(--ds-surface-muted); }
+
+.recipeList { display: grid; gap: 1rem; }
+
+.recipe, .audienceCard, .tradeRequest {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+}
+
+.recipe { scroll-margin-block-start: 5.5rem; }
+
+.recipeHeader {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: clamp(.8rem, 3vw, 1.5rem);
+  border-radius: var(--ds-radius);
+  color: var(--ds-brand-strong);
+}
+
+.recipeHeader > svg, .pairings a > svg { flex: none; }
+.recipeHeader p, .serving { margin: 0; }
+.citrus { background: #f8ebc7; }
+.leaf { background: #e1efe2; }
+.tea { background: #f5e5d5; }
+
+.recipeBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem clamp(1rem, 4vw, 3rem);
+  padding-block: 1.25rem;
+}
+
+.recipeBody :is(ul, ol) { margin: 0; padding-inline-start: 1.25rem; }
+.recipeBody li + li { margin-block-start: .35rem; }
+
+.serving {
+  padding: .7rem .85rem;
+  border-inline-start: 3px solid var(--ds-field-border);
+  background: var(--ds-surface-muted);
+}
+
+.pairings { display: grid; gap: .4rem; margin-block-start: 1.05rem; }
+
+.kicker {
+  color: var(--ds-accent);
+  font-size: .8rem;
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+
+.audienceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.audienceCard {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: .35rem;
+}
+
+.audienceCard > svg { color: var(--ds-brand); }
+.audienceCard p { margin-block: 0 .65rem; }
+.audienceLinks { margin-block-start: auto; }
+
+.tradeRequest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 1rem clamp(1.25rem, 5vw, 3rem);
+  align-items: start;
+}
+
+.tradeRequest a { color: var(--ds-brand-strong); text-underline-offset: .2em; }
+.draftPanel { min-width: 0; }
+.draftForm, .draftForm label { display: grid; gap: .5rem; }
+.draftForm { gap: 1rem; }
+.draftForm + .draftForm { margin-block-start: 1rem; }
+
+.draftForm :is(input, select, textarea) {
+  width: 100%;
+  min-height: var(--ds-field-height);
+  padding: .55rem .7rem;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius-field);
+  background: var(--ds-field-surface);
+  color: var(--ds-text);
+  font: inherit;
+}
+
+.draftForm textarea { resize: vertical; }
+.draftForm button { justify-self: start; }
+.feedback { min-height: 1.6em; margin: .65rem 0 0; color: var(--ds-brand-strong); }
+
+.copy {
+  min-height: var(--ds-target);
+  padding: .4rem .7rem;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface-muted);
+  color: var(--ds-brand-strong);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.editorial :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .recipeBody, .audienceGrid, .tradeRequest { grid-template-columns: minmax(0, 1fr); }
+}

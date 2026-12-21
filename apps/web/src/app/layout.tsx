@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { CartProvider } from "../components/storefront/cart-provider";
 import { WishlistProvider } from "../components/storefront/wishlist-provider";
-import { getSiteUrl } from "../lib/env";
+import { getCanonicalSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
 import "./globals.css";
@@ -29,7 +29,7 @@ const textFont = Manrope({
 });
 
 const maintenanceEnabled = isStorefrontMaintenance();
-const siteUrl = getSiteUrl();
+const siteUrl = getCanonicalSiteUrl();
 const webSiteJsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",

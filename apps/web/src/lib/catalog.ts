@@ -14,6 +14,7 @@ export type CatalogMedia = {
 
 export type CatalogCategory = {
   cover: CatalogMedia | null;
+  showcase?: CatalogMedia | null;
   description: string;
   id: string;
   name: string;
@@ -45,6 +46,7 @@ type CategoryRow = {
   media: Array<{
     alt_text: string;
     kind: string;
+    mime_type?: string;
     object_key: string;
   }> | null;
   name: string;
@@ -114,7 +116,8 @@ function mapProduct(row: ProductRow): CatalogProduct | null {
 }
 
 function mapCategory(row: CategoryRow): CatalogCategory {
-  const cover = row.media?.find(({ kind }) => kind === "cover");
+  const cover = row.media?.find(({ kind, mime_type }) => kind === "cover" && (!mime_type || mime_type.startsWith("image/")));
+  const showcase = row.media?.find(({ kind, mime_type }) => kind === "showcase" && (!mime_type || mime_type.startsWith("image/")));
 
   return {
     cover: cover
@@ -124,6 +127,7 @@ function mapCategory(row: CategoryRow): CatalogCategory {
           sortOrder: 0,
         }
       : null,
+    showcase: showcase ? { altText: showcase.alt_text, objectKey: showcase.object_key, sortOrder: 0 } : null,
     description: row.description,
     id: row.id,
     name: row.name,
@@ -136,7 +140,7 @@ const getCachedCatalogCategories = unstable_cache(async () => {
   const { data, error } = await supabase
     .from("categories")
     .select(
-      "id,name,slug,description,media:category_media(object_key,alt_text,kind)",
+      "id,name,slug,description,media:category_media(object_key,alt_text,kind,mime_type)",
     )
     .eq("is_active", true)
     .order("sort_order")
@@ -156,7 +160,7 @@ const getCachedCatalogCategory = unstable_cache(async (slug: string) => {
   const { data, error } = await supabase
     .from("categories")
     .select(
-      "id,name,slug,description,media:category_media(object_key,alt_text,kind)",
+      "id,name,slug,description,media:category_media(object_key,alt_text,kind,mime_type)",
     )
     .eq("slug", slug)
     .eq("is_active", true)
@@ -225,7 +229,7 @@ const getCachedStorefrontHomeCatalog = unstable_cache(async () => {
       const { data: categoryData, error: categoryError } = await supabase
         .from("categories")
         .select(
-          "id,name,slug,description,media:category_media(object_key,alt_text,kind)",
+          "id,name,slug,description,media:category_media(object_key,alt_text,kind,mime_type)",
         )
         .eq("is_active", true)
         .eq("show_in_showcase", true)
@@ -508,7 +512,7 @@ const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
+      "id,name,slug,description,price,original_price,weight,in_stock,stock_quantity,organic,ingredients,category:categories!products_category_id_fkey(id,name,slug,is_active),media:product_media(object_key,alt_text,sort_order)",
     )
     .eq("slug", slug)
     .eq("is_active", true)
@@ -518,8 +522,9 @@ const getCachedCatalogProduct = unstable_cache(async (slug: string) => {
     throw new Error("Unable to load the catalog product.");
   }
 
-  return data ? mapProduct(data) : null;
-}, ["catalog-product"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
+  const product = data ? mapProduct(data) : null;
+  return product && data ? { ...product, ingredients: (data.ingredients ?? []).filter((item) => item.trim()) } : null;
+}, ["catalog-product-with-ingredients"], { revalidate: 300, tags: [CATALOG_CACHE_TAG] });
 
 export const getCatalogProduct = cache((slug: string) =>
   getCachedCatalogProduct(catalogRouteSlug(slug)),

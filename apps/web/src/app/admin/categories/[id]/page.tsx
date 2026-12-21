@@ -66,10 +66,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       .maybeSingle(),
     supabase
       .from("category_media")
-      .select("object_key,alt_text")
+      .select("object_key,alt_text,kind,mime_type")
       .eq("category_id", id)
-      .eq("kind", "cover")
-      .maybeSingle(),
+      .order("sort_order").order("created_at"),
   ]);
 
   if (categoryResult.error || !categoryResult.data) {
@@ -81,7 +80,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   }
 
   const category = categoryResult.data as CategoryRow;
-  const media = mediaResult.data as MediaRow | null;
+  const media = mediaResult.data?.find(({ kind, mime_type }) => kind === "cover" && mime_type.startsWith("image/")) as MediaRow | undefined;
+  const showcase = mediaResult.data?.find(({ kind, mime_type }) => kind === "showcase" && mime_type.startsWith("image/"));
   const apiUrl = getApiUrl();
 
   return (
@@ -133,6 +133,13 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                     }
                   : null
               }
+            />
+            <CategoryImageManager
+              apiUrl={apiUrl}
+              categoryId={category.id}
+              categoryName={category.name}
+              kind="showcase"
+              currentImage={showcase ? { altText: showcase.alt_text, url: publicMediaUrl(apiUrl, showcase.object_key) } : null}
             />
           </section>
 

@@ -43,3 +43,39 @@
 @media (max-width: 620px) {
   .row { grid-template-columns: 1fr; }
 }
+
+.homeForm {
+  display: grid;
+  gap: .85rem;
+  max-width: 49rem;
+}
+
+.homeForm > label {
+  display: grid;
+  gap: .35rem;
+  font-weight: 650;
+}
+
+.homeForm :is(input:not([type=checkbox]), textarea, select) {
+  width: 100%;
+  min-height: 44px;
+  color: var(--ds-text);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius);
+  padding: .45rem .6rem;
+}
+
+.homeForm fieldset { margin: 0; min-width: 0; border: 1px solid var(--ds-field-border); }
+.homeForm > button { justify-self: start; }
+
+.sectionSetting {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  padding-block: .25rem;
+}
+
+.sectionSetting > label:first-child { display: grid; gap: .25rem; }
+.sectionSetting input[type=number] { max-width: 6rem; }

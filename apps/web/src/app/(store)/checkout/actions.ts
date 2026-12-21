@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { CheckoutField, CheckoutState } from "./checkout-state";
 import { normalizePhone } from "../../../lib/phone";
+import { normalizePromoCode, storePromotionsEnabled, type StoreOrderQuote, validPromoCode, withStorePromotions } from "../../../lib/store-promotions";
 import type { Database } from "../../../lib/supabase/database.types";
 import { createClient } from "../../../lib/supabase/server";
 
@@ -95,6 +96,29 @@ function parseItems(value: string) {
   }
 }
 
+type CheckoutQuoteResult = { quote: StoreOrderQuote; message?: never } | { quote?: never; message: string };
+
+export async function quoteCheckoutOrder(value: string, codeValue: string): Promise<CheckoutQuoteResult> {
+  if (!storePromotionsEnabled()) return { message: "Акції вимкнено." };
+  const items = typeof value === "string" && value.length <= 5000 ? parseItems(value) : null;
+  const code = typeof codeValue === "string" && codeValue.length <= 64 ? normalizePromoCode(codeValue) : "!";
+  if (!items || (code && !validPromoCode(code))) return { message: "Перевірте кошик і промокод." };
+
+  const supabase = await createClient();
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError || !claims?.claims?.sub) return { message: "Увійдіть знову, щоб перевірити суму." };
+  const { data, error } = await withStorePromotions(supabase).rpc("quote_store_order", {
+    p_items: items,
+    p_promotion_code: code,
+  });
+  if (error || !data?.[0]) {
+    return { message: error?.message === "Promotion code is unavailable"
+      ? "Промокод недійсний або вже не діє."
+      : "Не вдалося перевірити суму. Перевірте наявність товарів і спробуйте ще раз." };
+  }
+  return { quote: data[0] };
+}
+
 export async function createOrder(
   _previousState: CheckoutState,
   formData: FormData,
@@ -110,7 +134,13 @@ export async function createOrder(
   const paymentMethod = valueFrom(formData, "paymentMethod");
   const note = valueFrom(formData, "note");
   const checkoutToken = valueFrom(formData, "checkoutToken");
+  const offersEnabled = storePromotionsEnabled();
+  const promoCode = offersEnabled ? normalizePromoCode(valueFrom(formData, "appliedPromoCode")) : "";
+  const expectedTotal = valueFrom(formData, "expectedPromotionTotal");
 
+  if (offersEnabled && ((promoCode && !validPromoCode(promoCode)) || !/^\d{1,10}(?:\.\d{1,2})?$/.test(expectedTotal))) {
+    return errorState("Перевірте промокод і оновіть підсумок замовлення.");
+  }
   if (!items) {
     return errorState("Кошик порожній або містить некоректні дані.");
   }
@@ -164,7 +194,7 @@ export async function createOrder(
     return errorState("Сесія завершилася. Увійдіть знову та повторіть замовлення.");
   }
 
-  const { data, error } = await supabase.rpc("create_order", {
+  const args = {
     p_contact_for_clarification:
       formData.get("contactForClarification") === "on",
     p_checkout_token: checkoutToken,
@@ -179,7 +209,12 @@ export async function createOrder(
     p_is_private_person: formData.get("isPrivatePerson") === "on",
     p_items: items,
     p_payment_method: paymentMethod,
-  });
+  };
+  const { data, error } = offersEnabled
+    ? await withStorePromotions(supabase).rpc("create_order_with_promotions", {
+        ...args, p_promotion_code: promoCode, p_expected_total: Number(expectedTotal),
+      })
+    : await supabase.rpc("create_order", args);
   const order = (
     data as Array<{
       order_id: string;
@@ -192,7 +227,11 @@ export async function createOrder(
     const errorMessage = error?.message ?? "";
 
     return errorState(
-      error?.code === "54000"
+      errorMessage === "Promotion code is unavailable"
+        ? "Промокод недійсний або вже не діє. Введіть інший код або приберіть його."
+        : errorMessage === "Checkout quote changed"
+          ? "Вартість змінилася. Оновіть підсумок і перевірте суму перед оформленням."
+      : error?.code === "54000"
         ? "Забагато замовлень за короткий час. Спробуйте трохи пізніше."
         : error?.code === "42501"
           ? "Сесія завершилася. Увійдіть знову та повторіть замовлення."

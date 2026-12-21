@@ -45,7 +45,8 @@ describe("admin media actions", () => {
     };
     const deleteMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
     const deleteSelect = vi.fn().mockReturnValue({ maybeSingle: deleteMaybeSingle });
-    const deleteSecondEq = vi.fn().mockReturnValue({ select: deleteSelect });
+    const deleteThirdEq = vi.fn().mockReturnValue({ select: deleteSelect });
+    const deleteSecondEq = vi.fn().mockReturnValue({ eq: deleteThirdEq });
     const deleteFirstEq = vi.fn().mockReturnValue({ eq: deleteSecondEq });
     const remove = vi.fn().mockReturnValue({ eq: deleteFirstEq });
     const lookupMaybeSingle = vi.fn().mockResolvedValue({
@@ -70,7 +71,8 @@ describe("admin media actions", () => {
       status: "error",
     });
     expect(deleteFirstEq).toHaveBeenCalledWith("id", currentMedia.id);
-    expect(deleteSecondEq).toHaveBeenCalledWith(
+    expect(deleteSecondEq).toHaveBeenCalledWith("sort_order", 0);
+    expect(deleteThirdEq).toHaveBeenCalledWith(
       "object_key",
       currentMedia.object_key,
     );

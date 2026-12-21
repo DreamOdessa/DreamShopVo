@@ -601,3 +601,119 @@ export async function deleteProduct(
   refreshCatalogCache();
   redirect("/admin");
 }
+
+export async function updateProductPrice(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const productId = stringValue(formData, "productId");
+  const expectedPrice = numericValue(stringValue(formData, "expectedPrice"));
+  const priceText = stringValue(formData, "price");
+  const price = numericValue(priceText);
+
+  if (
+    !UUID_PATTERN.test(productId) ||
+    expectedPrice === null ||
+    price === null ||
+    !/^\d{1,10}(?:[.,]\d{1,2})?$/.test(priceText) ||
+    price < 0
+  ) {
+    return errorState("Вкажіть коректну ціну (до двох знаків після коми).");
+  }
+
+  const context = await verifiedAdmin();
+  if (!context) return errorState("Сесія адміністратора недійсна. Увійдіть повторно.");
+
+  const { data, error } = await context.supabase
+    .from("products")
+    .update({ price })
+    .eq("id", productId)
+    .eq("price", expectedPrice)
+    .or(`original_price.is.null,original_price.gte.${price}`)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return databaseErrorState(error.code);
+  if (!data) {
+    return errorState("Ціна змінилася або перевищує стару ціну. Перевірте дані в картці товару.");
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/products/${productId}`);
+  refreshCatalogCache();
+
+  return { message: "Ціну збережено.", status: "success" };
+}
+
+export async function bulkUpdateProducts(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const ids = [...new Set(formData.getAll("selectedProduct"))];
+  const operation = stringValue(formData, "operation");
+  if (
+    !ids.length ||
+    ids.length > 20 ||
+    !ids.every((id): id is string => typeof id === "string" && UUID_PATTERN.test(id)) ||
+    !["hide", "popular", "not-popular"].includes(operation)
+  ) {
+    return errorState("Оберіть від 1 до 20 товарів і дію.");
+  }
+
+  const context = await verifiedAdmin();
+  if (!context) return errorState("Сесія адміністратора недійсна. Увійдіть повторно.");
+
+  const update = operation === "hide" ? { is_active: false } : { is_popular: operation === "popular" };
+  const { data, error } = await context.supabase
+    .from("products")
+    .update(update)
+    .in("id", ids)
+    .select("id");
+
+  if (error) return databaseErrorState(error.code);
+  revalidatePath("/admin");
+  for (const id of ids) revalidatePath(`/admin/products/${id}`);
+  refreshCatalogCache();
+  return { message: `Оновлено товарів: ${data?.length ?? 0} з ${ids.length}.`, status: "success" };
+}
+
+export async function duplicateProductDraft(
+  _previousState: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const productId = stringValue(formData, "productId");
+  if (!UUID_PATTERN.test(productId)) return errorState("Товар не знайдено.");
+
+  const context = await verifiedAdmin();
+  if (!context) return errorState("Сесія адміністратора недійсна. Увійдіть повторно.");
+
+  const { data: original, error: readError } = await context.supabase
+    .from("products")
+    .select("category_id,subcategory_id,name,description,ingredients,organic,original_price,price,slug,weight")
+    .eq("id", productId)
+    .maybeSingle();
+  if (readError) return databaseErrorState(readError.code);
+  if (!original) return errorState("Товар не знайдено.");
+
+  const suffix = crypto.randomUUID().slice(0, 12);
+  const baseSlug = original.slug.toLowerCase().normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-").slice(0, 150).replace(/^-+|-+$/g, "") || "product";
+  const { data, error } = await context.supabase
+    .from("products")
+    .insert({
+      ...original,
+      name: `${original.name.slice(0, 148)} (копія)`,
+      slug: `${baseSlug}-copy-${suffix}`,
+      sort_order: 0,
+      stock_quantity: 0,
+      in_stock: false,
+      is_active: false,
+      is_popular: false,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) return databaseErrorState(error?.code);
+  revalidatePath("/admin");
+  redirect(`/admin/products/${data.id}`);
+}

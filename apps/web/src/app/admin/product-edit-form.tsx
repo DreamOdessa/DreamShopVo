@@ -1,7 +1,8 @@
 "use client";
 
 import { LoaderCircle, Save, Trash2 } from "lucide-react";
-import { useActionState } from "react";
+import Image from "next/image";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import {
   initialAdminActionState,
@@ -10,6 +11,7 @@ import {
 import { deleteProduct, updateProduct } from "./actions";
 
 type ProductEditFormProps = {
+  previewImage?: { altText: string; url: string };
   categories: Array<{
     id: string;
     name: string;
@@ -33,8 +35,18 @@ type ProductEditFormProps = {
   };
 };
 
+function previewFrom(data: FormData) {
+  return {
+    name: String(data.get("name") ?? ""),
+    price: String(data.get("price") ?? ""),
+    description: String(data.get("description") ?? ""),
+    weight: String(data.get("weight") ?? ""),
+  };
+}
+
 export function ProductEditForm({
   categories,
+  previewImage,
   product,
 }: ProductEditFormProps) {
   const [updateState, updateAction, updatePending] = useActionState<
@@ -46,9 +58,66 @@ export function ProductEditForm({
     FormData
   >(deleteProduct, initialAdminActionState);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const savedValues = useRef("");
+  const submittedValues = useRef("");
+  const [dirty, setDirty] = useState(false);
+  const [preview, setPreview] = useState<ReturnType<typeof previewFrom> | null>(null);
+
+  useEffect(() => {
+    if (formRef.current) {
+      const current = JSON.stringify([...new FormData(formRef.current).entries()]);
+      if (!savedValues.current) savedValues.current = current;
+      if (updateState.status === "success" && submittedValues.current) {
+        savedValues.current = submittedValues.current;
+      }
+      setDirty(current !== savedValues.current);
+    }
+  }, [updateState]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const leaveMessage = "У формі є незбережені зміни. Залишити сторінку?";
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const follow = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return;
+      const current = new URL(window.location.href);
+      if (link.origin === current.origin && link.pathname === current.pathname && link.search === current.search) return;
+      if (!window.confirm(leaveMessage)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", unload);
+    document.addEventListener("click", follow, true);
+    return () => {
+      window.removeEventListener("beforeunload", unload);
+      document.removeEventListener("click", follow, true);
+    };
+  }, [dirty]);
+
   return (
     <div className="admin-edit-stack">
-      <form action={updateAction} className="admin-form">
+      <form action={updateAction} className="admin-form" ref={formRef} data-unsaved={dirty || undefined}
+        onChange={(event) => {
+          const data = new FormData(event.currentTarget);
+          setDirty(JSON.stringify([...data.entries()]) !== savedValues.current);
+          if (preview) setPreview(previewFrom(data));
+        }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!updatePending) {
+            const data = new FormData(event.currentTarget);
+            submittedValues.current = JSON.stringify([...data.entries()]);
+            startTransition(() => updateAction(data));
+          }
+        }}>
         <input name="productId" type="hidden" value={product.id} />
 
         <div className="admin-form-grid">
@@ -231,6 +300,27 @@ export function ProductEditForm({
           {updateState.message}
         </div>
 
+        {dirty && <p role="status">Є незбережені зміни.</p>}
+        <button type="button" className="admin-submit-button"
+          aria-expanded={Boolean(preview)}
+          onClick={() => {
+            if (preview) return setPreview(null);
+            if (!formRef.current) return;
+            setPreview(previewFrom(new FormData(formRef.current)));
+          }}>
+          {preview ? "Закрити попередній перегляд" : "Попередній перегляд картки"}
+        </button>
+        {preview && (
+          <section className="admin-product-preview" aria-label="Попередній перегляд картки">
+            <small>Попередній перегляд · Не опубліковано</small>
+            {previewImage && <Image src={previewImage.url} alt={previewImage.altText}
+              width={180} height={180} style={{ objectFit: "contain" }} />}
+            <h3>{preview.name || "Без назви"}</h3>
+            {preview.price && <strong>{preview.price} ₴</strong>}
+            {preview.weight && <p>{preview.weight}</p>}
+            {preview.description && <p>{preview.description}</p>}
+          </section>
+        )}
         <button
           className="admin-submit-button"
           disabled={updatePending || deletePending}

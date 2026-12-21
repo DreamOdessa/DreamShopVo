@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ORDER_PERIODS, orderFilterParams, orderPeriodFrom, orderSince } from "../../../lib/admin/order-filters";
 import { getAdminContext } from "../../../lib/auth/admin";
 import { getApiUrl } from "../../../lib/env";
 import {
@@ -111,7 +112,9 @@ async function workerIsHealthy() {
   }
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: {
+  searchParams: Promise<{ period?: string }>;
+}) {
   const { isAdmin, supabase, userId } = await getAdminContext();
 
   if (!userId) {
@@ -122,6 +125,13 @@ export default async function AdminDashboardPage() {
     redirect("/account");
   }
 
+  const chosenPeriod = orderPeriodFrom((await searchParams).period);
+  const period = chosenPeriod === "all" ? "30d" : chosenPeriod;
+  const periodOptions = ORDER_PERIODS.filter(({ value }) => value !== "all");
+  const periodLabel = periodOptions.find(({ value }) => value === period)?.label ?? "30 днів";
+  const since = orderSince(period);
+  const ordersHref = `/admin/orders?${orderFilterParams({ period, query: "", status: null })}`;
+
   const [
     summaryResult,
     ordersResult,
@@ -129,6 +139,9 @@ export default async function AdminDashboardPage() {
     integrationSummaryResult,
     failedEventsResult,
     workerHealthy,
+    selectedCounts,
+    selectedRevenue,
+    popularResult,
   ] = await Promise.all([
     supabase.rpc("get_admin_dashboard_summary"),
     supabase
@@ -150,6 +163,10 @@ export default async function AdminDashboardPage() {
     supabase.rpc("get_admin_integration_summary"),
     supabase.rpc("get_admin_failed_integration_events", { p_limit: 8 }),
     workerIsHealthy(),
+    since && period !== "30d" ? supabase.rpc("get_admin_order_status_counts", { p_since: since }) : null,
+    since && period !== "30d" ? supabase.rpc("get_admin_order_summary", { p_since: since, p_status: "delivered" }) : null,
+    supabase.from("products").select("id,name").eq("is_active", true).eq("is_popular", true)
+      .order("sort_order").order("name").limit(5),
   ]);
 
   if (
@@ -190,6 +207,15 @@ export default async function AdminDashboardPage() {
   const attentionCount =
     Number(summary.low_stock_count) + Number(summary.out_of_stock_count);
 
+  const periodOrders = selectedCounts
+    ? selectedCounts.error ? null : (selectedCounts.data ?? [])
+        .filter((row) => row.status !== "cancelled")
+        .reduce((sum, row) => sum + Number(row.order_count), 0)
+    : Number(summary.orders_30d_count);
+  const periodRevenue = selectedRevenue
+    ? selectedRevenue.error ? null : Number(selectedRevenue.data?.[0]?.order_total ?? 0)
+    : Number(summary.revenue_30d);
+
   const metrics = [
     {
       href: "/admin/orders?status=pending",
@@ -198,17 +224,17 @@ export default async function AdminDashboardPage() {
     },
     {
       href: "/admin/orders?status=processing",
-      label: "В обробці",
+      label: "В обробці / до відправлення",
       value: summary.processing_order_count,
     },
     {
-      href: "/admin/orders",
-      label: "За 30 днів",
-      value: summary.orders_30d_count,
+      href: ordersHref,
+      label: `Замовлень за ${periodLabel}`,
+      value: periodOrders ?? "Недоступно",
     },
     {
-      label: "Виторг за 30 днів",
-      value: priceFormatter.format(Number(summary.revenue_30d)),
+      label: `Виторг за ${periodLabel} · доставлені`,
+      value: periodRevenue === null ? "Недоступно" : priceFormatter.format(periodRevenue),
     },
     {
       href: "/admin/customers",
@@ -254,6 +280,15 @@ export default async function AdminDashboardPage() {
             </div>
           </header>
 
+          <nav aria-label="Період статистики" className="admin-order-filters">
+            {periodOptions.map(({ value, label }) => (
+              <Link
+                aria-current={period === value ? "page" : undefined}
+                href={value === "30d" ? "/admin/dashboard" : `/admin/dashboard?period=${value}`}
+                key={value}
+              >{label}</Link>
+            ))}
+          </nav>
           <div className="admin-dashboard-metrics">
             {metrics.map((metric) => {
               const content = (
@@ -406,6 +441,21 @@ export default async function AdminDashboardPage() {
               </div>
             </section>
           </div>
+
+          <section aria-labelledby="dashboard-showcase-title" className="admin-section">
+            <header className="admin-dashboard-section-heading">
+              <h2 id="dashboard-showcase-title">Популярні на вітрині</h2>
+              <Link href="/admin/appearance">Оформлення</Link>
+            </header>
+            {popularResult.error ? <p>Список популярних товарів недоступний.</p> :
+              popularResult.data.length > 0 ? (
+              <ul>
+                {popularResult.data.map((product) => (
+                  <li key={product.id}><Link href={`/admin/products/${product.id}`}>{product.name}</Link></li>
+                ))}
+              </ul>
+            ) : <p>Позначте товари як популярні в каталозі.</p>}
+          </section>
 
           <section
             aria-labelledby="integration-monitor-title"

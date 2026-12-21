@@ -474,15 +474,15 @@ test("homepage canonical and sitemap use the production site URL", async ({ page
 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://dream-odessa.shop",
+    "https://dreamshop-next.vercel.app",
   );
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
     "content",
-    "https://dream-odessa.shop",
+    "https://dreamshop-next.vercel.app",
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
-    /^https:\/\/dream-odessa\.shop\/opengraph-image(?:\?.+)?$/,
+    /^https:\/\/dreamshop-next\.vercel\.app\/opengraph-image(?:\?.+)?$/,
   );
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
     "content",
@@ -503,26 +503,26 @@ test("homepage canonical and sitemap use the production site URL", async ({ page
     "@type": "WebSite",
     inLanguage: "uk-UA",
     name: "DreamShop",
-    url: "https://dream-odessa.shop",
+    url: "https://dreamshop-next.vercel.app",
   });
 
   const sitemap = await page.request.get("/sitemap.xml");
 
   expect(sitemap.ok()).toBe(true);
   const sitemapXml = await sitemap.text();
-  expect(sitemapXml).toContain("https://dream-odessa.shop</loc>");
-  expect(sitemapXml).toContain("https://dream-odessa.shop/catalog</loc>");
+  expect(sitemapXml).toContain("https://dreamshop-next.vercel.app</loc>");
+  expect(sitemapXml).toContain("https://dreamshop-next.vercel.app/catalog</loc>");
   expect(sitemapXml).toContain(
-    "https://dream-odessa.shop/product/mango-chips</loc>",
+    "https://dreamshop-next.vercel.app/product/mango-chips</loc>",
   );
 });
 
 test("catalog query variants are noindexed and use clean canonicals", async ({ page }) => {
   for (const [path, canonical] of [
-    ["/catalog?q=манго&sort=price-asc&page=1", "https://dream-odessa.shop/catalog"],
+    ["/catalog?q=манго&sort=price-asc&page=1", "https://dreamshop-next.vercel.app/catalog"],
     [
       "/catalog/fruit-chips?available=1",
-      "https://dream-odessa.shop/catalog/fruit-chips",
+      "https://dreamshop-next.vercel.app/catalog/fruit-chips",
     ],
   ]) {
     await openPublicPage(page, path);
@@ -547,7 +547,7 @@ test("catalog and product links have page-specific social previews", async ({ pa
     await openPublicPage(page, path);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       "content",
-      `https://dream-odessa.shop${path}`,
+      `https://dreamshop-next.vercel.app${path}`,
     );
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
@@ -565,16 +565,16 @@ test("category and product pages expose truthful JSON-LD breadcrumbs", async ({ 
     [
       "/catalog/fruit-chips",
       [
-        ["Каталог", "https://dream-odessa.shop/catalog"],
-        ["Фруктові чипси", "https://dream-odessa.shop/catalog/fruit-chips"],
+        ["Каталог", "https://dreamshop-next.vercel.app/catalog"],
+        ["Фруктові чипси", "https://dreamshop-next.vercel.app/catalog/fruit-chips"],
       ],
     ],
     [
       "/product/mango-chips",
       [
-        ["Каталог", "https://dream-odessa.shop/catalog"],
-        ["Фруктові чипси", "https://dream-odessa.shop/catalog/fruit-chips"],
-        ["Мангові чипси", "https://dream-odessa.shop/product/mango-chips"],
+        ["Каталог", "https://dreamshop-next.vercel.app/catalog"],
+        ["Фруктові чипси", "https://dreamshop-next.vercel.app/catalog/fruit-chips"],
+        ["Мангові чипси", "https://dreamshop-next.vercel.app/product/mango-chips"],
       ],
     ],
   ] as const) {

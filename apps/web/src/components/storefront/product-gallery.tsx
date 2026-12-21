@@ -1,8 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Maximize2, PackageOpen, X } from "lucide-react";
-import Image from "next/image";
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import Image, { getImageProps } from "next/image";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 
 import styles from "./shop-journey.module.css";
 
@@ -26,6 +26,28 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const selectedIndex = index < images.length ? index : 0;
   const selectedImage = images[selectedIndex];
   const hasMultipleImages = images.length > 1;
+
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!hasMultipleImages || connection?.saveData || /2g/.test(connection?.effectiveType ?? "")) return;
+    const next = images[(selectedIndex + 1) % images.length];
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      const { props } = getImageProps({
+        alt: "",
+        src: next.url,
+        sizes: "(max-width: 760px) 100vw, 52vw",
+        fill: true,
+        unoptimized: process.env.NEXT_PUBLIC_E2E_MOCK === "1",
+      });
+      const image = new window.Image();
+      image.fetchPriority = "low";
+      if (props.sizes) image.sizes = props.sizes;
+      if (props.srcSet) image.srcset = props.srcSet;
+      image.src = props.src;
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [hasMultipleImages, images, selectedIndex]);
 
   const change = (direction: number) => {
     if (!hasMultipleImages) return;

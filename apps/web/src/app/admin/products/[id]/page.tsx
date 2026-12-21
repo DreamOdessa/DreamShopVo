@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminContext } from "../../../../lib/auth/admin";
 import { getApiUrl } from "../../../../lib/env";
 
+import { DuplicateProductForm } from "../../admin-product-operations";
 import { AdminNavigation } from "../../admin-navigation";
 import type { ProductImageSlot } from "../../media-actions";
 import { ProductEditForm } from "../../product-edit-form";
@@ -130,8 +131,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <div>
               <p>Товар</p>
               <h1>{product.name}</h1>
+              {!product.is_active && <p>Приховано з магазину</p>}
             </div>
           </header>
+          <DuplicateProductForm productId={product.id} />
+          <Link className="admin-row-button" href={`/admin/appearance/product-facts/${product.id}`}>
+            Дані на етикетці
+          </Link>
 
           <section className="admin-section" aria-labelledby="product-media">
             <div className="admin-section-title">
@@ -142,11 +148,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
               apiUrl={apiUrl}
               images={media.map((image) => ({
                 altText: image.alt_text,
+                objectKey: image.object_key,
                 slot: image.sort_order as ProductImageSlot,
                 url: publicMediaUrl(apiUrl, image.object_key),
               }))}
               productId={product.id}
               productName={product.name}
+              reorderEnabled={process.env.DREAMSHOP_MEDIA_REORDER_ENABLED === "1" || process.env.NEXT_PUBLIC_E2E_MOCK === "1"}
             />
           </section>
 
@@ -158,6 +166,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <div className="admin-tool admin-edit-tool">
               <ProductEditForm
                 categories={categories}
+                previewImage={media[0] ? {
+                  altText: media[0].alt_text,
+                  url: publicMediaUrl(apiUrl, media[0].object_key),
+                } : undefined}
                 product={{
                   categoryId: product.category_id,
                   description: product.description,

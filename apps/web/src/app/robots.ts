@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-import { getSiteUrl } from "../lib/env";
+import { getCanonicalSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = getSiteUrl();
+  const siteUrl = getCanonicalSiteUrl();
 
   if (isStorefrontMaintenance()) {
     return {

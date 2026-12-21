@@ -8,6 +8,7 @@ import { publicMediaUrl } from "../../lib/media-url";
 
 import { AddToCartButton } from "./add-to-cart-button";
 import { WishlistButton } from "./wishlist-button";
+import { ProductCardPhotos } from "./product-card-photos";
 
 type ProductCardProps = {
   eager?: boolean;
@@ -40,7 +41,12 @@ export function ProductCard({
         wishlisted={wishlisted}
       />
       <div className="product-card-media">
-        {mainImage ? (
+        {mainImage && product.images.length > 1 ? (
+          <ProductCardPhotos eager={eager} name={product.name} photos={
+            [mainImage, ...product.images.filter((photo) => photo.objectKey !== mainImage.objectKey)]
+              .map((photo) => ({ src: publicMediaUrl(photo.objectKey), alt: photo.altText }))
+          } />
+        ) : mainImage ? (
           <Image
             alt={mainImage.altText || product.name}
             fill

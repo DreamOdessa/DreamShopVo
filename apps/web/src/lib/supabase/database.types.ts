@@ -882,6 +882,16 @@ export type Database = {
         Args: { p_discount_percent: number; p_user_id: string }
         Returns: number
       }
+      reorder_product_media: {
+        Args: {
+          p_expected_source: string
+          p_expected_target: string | null
+          p_from_slot: number
+          p_product_id: string
+          p_to_slot: number
+        }
+        Returns: boolean
+      }
       set_product_stock: {
         Args: {
           p_expected_stock?: number

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 
-import { createOrder } from "../../app/(store)/checkout/actions";
+import { createOrder, quoteCheckoutOrder } from "../../app/(store)/checkout/actions";
 import { initialCheckoutState } from "../../app/(store)/checkout/checkout-state";
 import { cartTotals } from "../../lib/cart";
+import { normalizePromoCode, type StoreOrderQuote } from "../../lib/store-promotions";
 import { useCart } from "./cart-provider";
 import { NovaPoshtaFields } from "./nova-poshta-fields";
 import { useCartInventorySync } from "./use-cart-inventory-sync";
@@ -15,6 +16,7 @@ import { useCartInventorySync } from "./use-cart-inventory-sync";
 type CheckoutFormProps = {
   apiUrl: string;
   discountPercent: number;
+  promotionsEnabled: boolean;
   initialAddress: {
     city: string;
     deliveryDetails: string;
@@ -38,6 +40,7 @@ const priceFormatter = new Intl.NumberFormat("uk-UA", {
 export function CheckoutForm({
   apiUrl,
   discountPercent,
+  promotionsEnabled,
   initialAddress,
   initialProfile,
 }: CheckoutFormProps) {
@@ -48,7 +51,26 @@ export function CheckoutForm({
     initialCheckoutState,
   );
   const [checkoutToken, setCheckoutToken] = useState("");
+  const [promoDraft, setPromoDraft] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState("");
+  const [quoteRefresh, setQuoteRefresh] = useState(0);
+  const [quoteResult, setQuoteResult] = useState<{ key: string; quote?: StoreOrderQuote; message?: string } | null>(null);
   const router = useRouter();
+  const checkoutItems = JSON.stringify(items.map(({ id, quantity }) => ({ productId: id, quantity })));
+  const quoteKey = JSON.stringify([checkoutItems, appliedPromoCode, quoteRefresh]);
+  const canQuote = promotionsEnabled && hydrated && inventory.status === "ready"
+    && items.length > 0 && items.every(({ inStock }) => inStock);
+
+  useEffect(() => {
+    if (!canQuote) return;
+    let current = true;
+    quoteCheckoutOrder(checkoutItems, appliedPromoCode).then((result) => {
+      if (current) setQuoteResult({ key: quoteKey, ...result });
+    }).catch(() => {
+      if (current) setQuoteResult({ key: quoteKey, message: "Не вдалося перевірити суму. Спробуйте ще раз." });
+    });
+    return () => { current = false; };
+  }, [appliedPromoCode, canQuote, checkoutItems, quoteKey]);
 
   useEffect(() => {
     setCheckoutToken(crypto.randomUUID());
@@ -113,22 +135,29 @@ export function CheckoutForm({
     );
   }
 
-  const { subtotal, percent: normalizedDiscount, discount: discountAmount, total } =
-    cartTotals(items, discountPercent);
+  const localTotals = cartTotals(items, discountPercent);
+  const currentQuote = quoteResult?.key === quoteKey ? quoteResult : null;
+  const quote = currentQuote?.quote;
+  const subtotal = quote?.item_subtotal ?? localTotals.subtotal;
+  const discountAmount = quote?.savings ?? localTotals.discount;
+  const total = quote?.merchandise_total ?? localTotals.total;
+  const discountLabel = quote?.discount_label ?? `Знижка ${localTotals.percent}%`;
+  const unsubmittedCode = normalizePromoCode(promoDraft) !== appliedPromoCode;
 
   return (
     <form action={formAction} className="checkout-layout">
       <input
         name="items"
         type="hidden"
-        value={JSON.stringify(
-          items.map(({ id, quantity }) => ({
-            productId: id,
-            quantity,
-          })),
-        )}
+        value={checkoutItems}
       />
       <input name="checkoutToken" type="hidden" value={checkoutToken} />
+      {promotionsEnabled ? (
+        <>
+          <input name="appliedPromoCode" type="hidden" value={appliedPromoCode} />
+          <input name="expectedPromotionTotal" type="hidden" value={quote ? Number(quote.merchandise_total).toFixed(2) : ""} />
+        </>
+      ) : null}
 
       <div className="checkout-fields">
         <section className="checkout-section" aria-labelledby="recipient-title">
@@ -305,6 +334,33 @@ export function CheckoutForm({
             </li>
           ))}
         </ul>
+        {promotionsEnabled ? (
+          <div className="checkout-promotion">
+            <label className="checkout-field">
+              <span>Промокод (необов’язково)</span>
+              <input autoCapitalize="characters" autoComplete="off" maxLength={32}
+                value={promoDraft} onChange={(event) => setPromoDraft(event.target.value)} />
+            </label>
+            <button type="button" className="checkout-inline-action" disabled={!promoDraft.trim() || pending}
+              onClick={() => { setAppliedPromoCode(normalizePromoCode(promoDraft)); setQuoteRefresh((value) => value + 1); }}>
+              Застосувати
+            </button>
+            {appliedPromoCode ? (
+              <button type="button" className="checkout-inline-action" onClick={() => { setPromoDraft(""); setAppliedPromoCode(""); }}>
+                Прибрати код
+              </button>
+            ) : null}
+            {currentQuote?.message || state.status === "error" ? (
+              <button type="button" className="checkout-inline-action" onClick={() => setQuoteRefresh((value) => value + 1)}>
+                Оновити підсумок
+              </button>
+            ) : null}
+            <p role={currentQuote?.message ? "alert" : "status"}>
+              {currentQuote?.message ?? (!currentQuote ? "Перевіряємо суму…"
+                : appliedPromoCode && quote?.discount_source !== "code" ? "Вже застосовано не меншу знижку." : "")}
+            </p>
+          </div>
+        ) : null}
         <dl>
           <div>
             <dt>Товари</dt>
@@ -312,7 +368,7 @@ export function CheckoutForm({
           </div>
           {discountAmount > 0 ? (
             <div className="checkout-discount">
-              <dt>Знижка {normalizedDiscount}%</dt>
+              <dt>{discountLabel}</dt>
               <dd>-{priceFormatter.format(discountAmount)}</dd>
             </div>
           ) : null}
@@ -339,7 +395,7 @@ export function CheckoutForm({
 
         <button
           className="store-primary-action"
-          disabled={pending || !checkoutToken}
+          disabled={pending || !checkoutToken || (promotionsEnabled && (!quote || unsubmittedCode))}
           type="submit"
         >
           {pending ? (

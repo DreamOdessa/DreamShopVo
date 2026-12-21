@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 
 import { getCatalogCategories, getStorefrontHomeCatalog } from "../../lib/catalog";
+import { getHomeAppearance } from "../../lib/home-appearance";
+import type { HomeAppearance, HomeSection } from "../../lib/home-appearance-model";
 
 import { CatalogSearchInput } from "./catalog-search-input";
 import { HomeAnchorTarget } from "./home-anchor-target";
@@ -11,7 +13,8 @@ import { OrangeCategoryShowcase } from "./orange-category-showcase";
 import { ProductCard } from "./product-card";
 import styles from "./shop-journey.module.css";
 
-export function StoreHome() {
+export async function StoreHome() {
+  const appearance = await getHomeAppearance();
   return (
     <main className="store-home">
       <section className="store-home-hero" aria-labelledby="store-home-title">
@@ -28,20 +31,22 @@ export function StoreHome() {
             />
           </div>
           <div className="store-home-hero-copy">
-            <p className="store-home-eyebrow">DreamShop · Одеса</p>
+            <p className="store-home-eyebrow">{appearance.eyebrow}</p>
             <h1 id="store-home-title">
-              Фруктові чипси та прикраси для коктейлів
+              {appearance.title}
             </h1>
             <p className="store-home-hero-description">
-              Натуральні продукти для перекусів, напоїв і гарної подачі.
+              {appearance.description}
             </p>
             <Link className="store-home-primary-action" href="/catalog">
               До каталогу
               <ArrowRight aria-hidden size={18} />
             </Link>
-            <a className={styles.heroSecondary} href="#home-products">
-              Популярні товари <ArrowDown aria-hidden size={16} />
-            </a>
+            {!appearance.hidden.includes("popular") ? (
+              <a className={styles.heroSecondary} href="#home-products">
+                Популярні товари <ArrowDown aria-hidden size={16} />
+              </a>
+            ) : null}
           </div>
         </div>
       </section>
@@ -52,13 +57,13 @@ export function StoreHome() {
           </div>
         }
       >
-        <StoreHomeCatalog />
+        <StoreHomeCatalog appearance={appearance} />
       </Suspense>
     </main>
   );
 }
 
-async function StoreHomeCatalog() {
+async function StoreHomeCatalog({ appearance }: { appearance: HomeAppearance }) {
   const [home, categoriesResult] = await Promise.allSettled([
     getStorefrontHomeCatalog(),
     getCatalogCategories(),
@@ -75,9 +80,8 @@ async function StoreHomeCatalog() {
   const homeCatalog = home.value;
   const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
   const { popularProducts, showcaseCategories } = homeCatalog;
-  return (
-    <>
-      <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
+  const sections: Record<HomeSection, ReactNode> = {
+    quick: <section className={`store-home-section ${styles.quickCatalog}`} aria-labelledby="quick-catalog-title">
         <div>
           <h2 id="quick-catalog-title">Знайдіть свій смак</h2>
           <p>Оберіть категорію або знайдіть товар за назвою.</p>
@@ -94,8 +98,8 @@ async function StoreHomeCatalog() {
             ))}
           </nav>
         ) : null}
-      </section>
-      {showcaseCategories.length ? (
+      </section>,
+    showcase: showcaseCategories.length ? (
         <OrangeCategoryShowcase
           categories={showcaseCategories.map(({ category, products }) => ({
             ...category,
@@ -107,9 +111,8 @@ async function StoreHomeCatalog() {
         <section className="store-home-showcase" id="home-categories">
           <p className="store-home-empty">Категорії незабаром з&apos;являться.</p>
         </section>
-      )}
-
-      <HomeAnchorTarget className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
+      ),
+    popular: <HomeAnchorTarget className="store-home-products" id="home-products" tabIndex={-1} aria-labelledby="home-products-heading">
         <div className="store-home-section">
           <div className="store-home-section-heading">
             <div>
@@ -136,7 +139,16 @@ async function StoreHomeCatalog() {
             <p className="store-home-empty">Товари незабаром з&apos;являться.</p>
           )}
         </div>
-      </HomeAnchorTarget>
-    </>
-  );
+      </HomeAnchorTarget>,
+    announcement: appearance.announcement ? (
+      <section className={`store-home-section ${styles.homeAnnouncement}`} aria-labelledby="home-announcement">
+        <h2 id="home-announcement">Оголошення магазину</h2>
+        <p>{appearance.announcement}</p>
+        {appearance.announcementLink ? <Link href={appearance.announcementLink}>Докладніше <ArrowRight aria-hidden size={16} /></Link> : null}
+      </section>
+    ) : null,
+  };
+  return appearance.order
+    .filter((key) => key === "announcement" || !appearance.hidden.includes(key))
+    .map((key) => <Fragment key={key}>{sections[key]}</Fragment>);
 }

@@ -10,6 +10,7 @@ type CategoryImageManagerProps = {
   apiUrl: string;
   categoryId: string;
   categoryName: string;
+  kind?: "cover" | "showcase";
   currentImage: {
     altText: string;
     url: string;
@@ -21,6 +22,7 @@ export function CategoryImageManager({
   categoryId,
   categoryName,
   currentImage,
+  kind = "cover",
 }: CategoryImageManagerProps) {
   return (
     <div className="admin-media-slots admin-media-slots-single">
@@ -28,14 +30,15 @@ export function CategoryImageManager({
         apiUrl={apiUrl}
         currentImage={currentImage}
         entityName={categoryName}
-        label="Обкладинка категорії"
+        label={kind === "showcase" ? "Центральне фото вітрини" : "Обкладинка категорії"}
         onRegister={(image) =>
           saveCategoryCover({
             ...image,
             categoryId,
+            kind,
           })
         }
-        onRemove={() => removeCategoryCover(categoryId)}
+        onRemove={() => removeCategoryCover(categoryId, kind)}
         scope="categories"
       />
     </div>

@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import { getAdminContext } from "../../../lib/auth/admin";
 import { refreshCatalogCache } from "../../../lib/catalog-cache";
+import { HOME_APPEARANCE_KEY, HOME_APPEARANCE_TAG, homeSections, normalizeHomeAppearance } from "../../../lib/home-appearance-model";
 
 export type AppearanceState = { status: "idle" | "success" | "error"; message: string };
 
@@ -41,4 +42,36 @@ export async function saveShowcaseCategory(
   revalidatePath("/admin");
   revalidatePath(`/admin/categories/${id}`);
   return { status: "success", message: "Налаштування категорії збережено." };
+}
+
+export async function saveHomeAppearance(
+  _state: AppearanceState,
+  data: FormData,
+): Promise<AppearanceState> {
+  const { isAdmin, supabase, userId } = await getAdminContext();
+  if (!userId || !isAdmin) {
+    return { status: "error", message: "Для зміни головної потрібен доступ адміністратора." };
+  }
+
+  const keys = ["eyebrow", "title", "description", "announcement", "announcementLink"] as const;
+  const values = Object.fromEntries(keys.map((key) => [key, data.get(key)]));
+  const ordered = homeSections.map((key) => ({ key, value: data.get(`order.${key}`) }));
+  if (ordered.some(({ value }) => typeof value !== "string" || !/^[1-4]$/.test(value)) ||
+      new Set(ordered.map(({ value }) => value)).size !== homeSections.length ||
+      typeof values.title !== "string" || !values.title.trim()) {
+    return { status: "error", message: "Вкажіть заголовок і різні позиції від 1 до 4 для кожної секції." };
+  }
+  const value = normalizeHomeAppearance({
+    ...values,
+    order: ordered.sort((a, b) => Number(a.value) - Number(b.value)).map(({ key }) => key),
+    hidden: homeSections.filter((key) => key !== "announcement" && data.get(`show.${key}`) !== "on"),
+  });
+  const { error } = await supabase.from("site_settings").upsert({
+    key: HOME_APPEARANCE_KEY, value, is_public: true, updated_by: userId, updated_at: new Date().toISOString(),
+  }, { onConflict: "key" });
+  if (error) return { status: "error", message: "Налаштування не збережено. Спробуйте ще раз." };
+  updateTag(HOME_APPEARANCE_TAG);
+  revalidatePath("/");
+  revalidatePath("/admin/appearance");
+  return { status: "success", message: "Оформлення головної збережено." };
 }

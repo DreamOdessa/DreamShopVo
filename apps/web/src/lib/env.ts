@@ -4,6 +4,7 @@ type SupabaseEnv = {
 };
 
 const PRODUCTION_SITE_HOST = "dream-odessa.shop";
+const STOREFRONT_CANONICAL_ORIGIN = "https://dreamshop-next.vercel.app";
 
 function isProductionRuntime() {
   return process.env.NODE_ENV === "production";
@@ -181,6 +182,11 @@ export function getSiteUrl() {
   assertProductionUrl("NEXT_PUBLIC_SITE_URL", siteUrl, PRODUCTION_SITE_HOST);
 
   return siteUrl.toString().replace(/\/$/, "");
+}
+
+// Public indexing follows the working storefront; OAuth retains its separately configured origin policy.
+export function getCanonicalSiteUrl() {
+  return isProductionRuntime() ? STOREFRONT_CANONICAL_ORIGIN : getSiteUrl();
 }
 
 export function validateProductionEnv() {

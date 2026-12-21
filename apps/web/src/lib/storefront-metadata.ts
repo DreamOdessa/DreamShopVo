@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getSiteUrl } from "./env";
+import { getCanonicalSiteUrl } from "./env";
 
 const brand = "DreamShop";
 
@@ -17,10 +17,10 @@ export function storefrontMetadata({
   image?: { alt: string; url: string };
   noindex?: boolean;
 }): Metadata {
-  const url = new URL(path, getSiteUrl()).href;
+  const url = new URL(path, getCanonicalSiteUrl()).href;
   const shareImage = image ?? {
     alt: "DreamShop — натуральні фруктові чипси та смаколики",
-    url: new URL("/opengraph-image", getSiteUrl()).href,
+    url: new URL("/opengraph-image", getCanonicalSiteUrl()).href,
   };
   const fullTitle = `${title} - ${brand}`;
 

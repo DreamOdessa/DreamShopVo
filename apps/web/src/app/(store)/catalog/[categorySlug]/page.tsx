@@ -24,7 +24,7 @@ import {
   type CatalogSearchParams,
   hasCatalogQueryParameters,
 } from "../../../../lib/catalog-filters";
-import { getSiteUrl } from "../../../../lib/env";
+import { getCanonicalSiteUrl } from "../../../../lib/env";
 import { publicMediaUrl } from "../../../../lib/media-url";
 import { storefrontMetadata } from "../../../../lib/storefront-metadata";
 
@@ -88,7 +88,7 @@ export default async function CategoryPage({
   ]);
   const { pageCount, products, total } = productPage;
   const categoryPath = `/catalog/${category.slug}`;
-  const siteUrl = getSiteUrl();
+  const siteUrl = getCanonicalSiteUrl();
   const categoryUrl = `${siteUrl}${categoryPath}`;
   const breadcrumbSchema = {
     "@context": "https://schema.org",

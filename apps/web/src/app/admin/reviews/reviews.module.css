@@ -1,0 +1,11 @@
+.layout { width: min(100% - 2rem, 75rem); margin-inline: auto; padding-block: 1.5rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block: 1rem; }
+.filters a { display: inline-flex; align-items: center; min-height: 44px; }
+.filters a[aria-current] { font-weight: 750; }
+.list { display: grid; gap: 1rem; list-style: none; padding: 0; }
+.list li { padding: 1rem; border: 1px solid var(--ds-border); border-radius: var(--ds-radius); background: var(--ds-surface); min-width: 0; }
+.list li > p { overflow-wrap: anywhere; white-space: pre-line; }
+.list img { width: min(100%, 256px); object-fit: contain; }
+.list form { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; margin-top: .75rem; }
+.list form label { flex-basis: 100%; }
+.list form button { min-height: 44px; font: inherit; padding: .35rem .65rem; color: var(--ds-brand-strong); background: var(--ds-surface); border: 1px solid var(--ds-field-border); border-radius: var(--ds-radius); }

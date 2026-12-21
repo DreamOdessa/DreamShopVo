@@ -4,7 +4,7 @@ import {
   getCatalogCategories,
   getSitemapCatalogProducts,
 } from "../lib/catalog";
-import { getSiteUrl } from "../lib/env";
+import { getCanonicalSiteUrl } from "../lib/env";
 import { isStorefrontMaintenance } from "../lib/maintenance";
 
 export const revalidate = 3600;
@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [];
   }
 
-  const siteUrl = getSiteUrl();
+  const siteUrl = getCanonicalSiteUrl();
   const [categories, products] = await Promise.all([
     getCatalogCategories(),
     getSitemapCatalogProducts(),
@@ -36,6 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.5,
       url: `${siteUrl}/delivery`,
     },
+    ...["recipes", "wholesale", "gift-box"].map((path) => ({
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+      url: `${siteUrl}/${path}`,
+    })),
     ...categories.map((category) => ({
       changeFrequency: "weekly" as const,
       priority: 0.8,

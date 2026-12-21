@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getAdminContext } from "../../../lib/auth/admin";
+import { getHomeAppearance } from "../../../lib/home-appearance";
+import { HomeAppearanceForm } from "./home-appearance-form";
 import { AdminNavigation } from "../admin-navigation";
 import { ShowcaseForm } from "./showcase-form";
 import styles from "./appearance.module.css";
@@ -17,11 +19,12 @@ export default async function AppearancePage() {
   if (!userId) redirect("/auth");
   if (!isAdmin) redirect("/account");
 
-  const [categoriesResult, popularResult] = await Promise.all([
+  const [categoriesResult, popularResult, appearance] = await Promise.all([
     supabase.from("categories").select("id,name,is_active,show_in_showcase,sort_order")
       .order("sort_order").order("name"),
     supabase.from("products").select("id,name,is_active").eq("is_popular", true)
       .order("sort_order").order("name").limit(20),
+    getHomeAppearance(),
   ]);
 
   return (
@@ -35,6 +38,10 @@ export default async function AppearancePage() {
         </div>
         <Link href="/">Переглянути головну</Link>
       </header>
+      <section className={styles.panel} aria-labelledby="admin-home-appearance">
+        <h2 id="admin-home-appearance">Перший екран і секції</h2>
+        <HomeAppearanceForm settings={appearance} />
+      </section>
       <section className={styles.panel} aria-labelledby="admin-showcase">
         <h2 id="admin-showcase">Категорії вітрини</h2>
         <p>Менше число означає вищу позицію в каталозі й на головній. Неактивні та порожні категорії не показуються у вітрині.</p>

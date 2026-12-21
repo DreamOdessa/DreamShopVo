@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Minus, Plus, ShoppingBag, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   MAX_CART_LINES,
@@ -9,9 +9,11 @@ import {
   type CartProduct,
 } from "../../lib/cart";
 import { useCart } from "./cart-provider";
+import styles from "./shopping-extras.module.css";
 
 type AddToCartButtonProps = {
   compact?: boolean;
+  mobileDock?: boolean;
   product: CartProduct;
 };
 
@@ -19,11 +21,32 @@ type AddState = "added" | "full" | "idle" | "limit";
 
 export function AddToCartButton({
   compact = false,
+  mobileDock = false,
   product,
 }: AddToCartButtonProps) {
   const { addItem, addItems, hydrated, items } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [state, setState] = useState<AddState>("idle");
+  const inline = useRef<HTMLDivElement>(null);
+  const [inlineAbove, setInlineAbove] = useState(false);
+  useEffect(() => {
+    if (!mobileDock || !inline.current) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setInlineAbove(Boolean(inline.current && inline.current.getBoundingClientRect().bottom < 68));
+      });
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [mobileDock]);
 
   useEffect(() => {
     if (state === "idle") {
@@ -95,7 +118,7 @@ export function AddToCartButton({
   if (compact) return button;
 
   return (
-    <div className="product-purchase-controls">
+    <div className="product-purchase-controls" ref={inline}>
       <div
         aria-label="Кількість товару"
         className="product-quantity"
@@ -122,6 +145,17 @@ export function AddToCartButton({
         </button>
       </div>
       {button}
+      {inlineAbove && hydrated && product.inStock ? (
+        <section className={styles.mobileBuy} aria-label="Швидка покупка">
+          <span>{new Intl.NumberFormat("uk-UA", { style: "currency", currency: "UAH" }).format(product.price)}</span>
+          <button
+            className="store-primary-action"
+            disabled={availableQuantity === 0}
+            onClick={addSelectedQuantity}
+            type="button"
+          >{label}</button>
+        </section>
+      ) : null}
       {hydrated && (existing || (product.inStock && !canAddLine)) ? (
         <p className="product-quantity-note" role="status">
           {existing ? `У кошику: ${existing.quantity} шт. ` : ""}

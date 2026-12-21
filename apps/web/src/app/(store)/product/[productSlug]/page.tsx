@@ -1,3 +1,7 @@
+import { ProductCommunity } from "../../../../components/community/product-community";
+import { getProductFacts } from "../../../../lib/product-facts";
+import { productFactKeys, productFactLabels } from "../../../../lib/product-facts-model";
+import { RecentlyViewed } from "../../../../components/storefront/recently-viewed";
 import { firstProductPhoto } from "../../../../lib/product-media";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +14,7 @@ import {
   getCatalogProduct,
   getRelatedCatalogProducts,
 } from "../../../../lib/catalog";
-import { getSiteUrl } from "../../../../lib/env";
+import { getCanonicalSiteUrl } from "../../../../lib/env";
 import { publicMediaUrl } from "../../../../lib/media-url";
 import { storefrontMetadata } from "../../../../lib/storefront-metadata";
 import { WishlistButton } from "../../../../components/storefront/wishlist-button";
@@ -64,11 +68,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const relatedProducts = await getRelatedCatalogProducts(
-    product.category.id,
-    product.id,
-  );
-  const siteUrl = getSiteUrl();
+  const [relatedProducts, facts] = await Promise.all([
+    getRelatedCatalogProducts(product.category.id, product.id),
+    getProductFacts(product.id),
+  ]);
+  const shownFacts = productFactKeys.filter((key) => facts[key]);
+  const siteUrl = getCanonicalSiteUrl();
   const productUrl = `${siteUrl}/product/${product.slug}`;
   const categoryUrl = `${siteUrl}/catalog/${product.category.slug}`;
   const schema = {
@@ -167,6 +172,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <div className="product-detail-actions">
             <AddToCartButton
+              mobileDock
               product={{
                 id: product.id,
                 imageObjectKey:
@@ -186,6 +192,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
             />
           </div>
 
+          {product.ingredients.length ? (
+            <div className="product-detail-description">
+              <h2>Склад</h2>
+              <ul>{product.ingredients.map((ingredient, index) => <li key={`${index}:${ingredient}`}>{ingredient}</li>)}</ul>
+            </div>
+          ) : null}
+          {shownFacts.map((key) => (
+            <div className="product-detail-description" key={key}>
+              <h2>{productFactLabels[key]}</h2>
+              <p style={{ whiteSpace: "pre-line" }}>{facts[key]}</p>
+            </div>
+          ))}
           {product.description ? (
             <div className="product-detail-description">
               <h2>Про товар</h2>
@@ -213,6 +231,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </section>
       ) : null}
 
+      <ProductCommunity productId={product.id} productSlug={product.slug} inStock={product.inStock} />
+      <RecentlyViewed key={product.slug} current={{ name: product.name, slug: product.slug }} />
       <script
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),

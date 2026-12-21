@@ -31,6 +31,7 @@ import {
   markNotificationRead,
   openAdmin,
 } from "./actions";
+import { AccountLoyalty } from "./account-loyalty";
 import { DeleteAddressButton } from "./delete-address-button";
 import { ProfileForm } from "./profile-form";
 import { StoreFooter } from "../../components/storefront/store-footer";
@@ -142,6 +143,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       .from("orders")
       .select(
         "id,order_number,status,total,discount_amount,created_at,items:order_items(id,product_name,quantity)",
+        { count: "exact" },
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
@@ -319,7 +321,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         </div>
         <div>
           <dt>Замовлень</dt>
-          <dd>{orders.length}</dd>
+          <dd>{ordersResult.error ? "Недоступно" : ordersResult.count ?? orders.length}</dd>
         </div>
         <div>
           <dt>Персональна знижка</dt>
@@ -345,6 +347,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           Змінити пароль
         </Link>
       </nav>
+
+      <AccountLoyalty supabase={supabase} userId={userId} />
 
       <section
         className="account-profile-section"

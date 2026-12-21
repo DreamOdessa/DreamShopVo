@@ -1,3 +1,4 @@
+import { storePromotionsEnabled } from "../../lib/store-promotions";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +15,7 @@ import { redirect } from "next/navigation";
 import { getAdminContext } from "../../lib/auth/admin";
 import { publicMediaUrl } from "../../lib/media-url";
 
+import { AdminProductBulkForm, QuickPriceForm } from "./admin-product-operations";
 import { AdminNavigation } from "./admin-navigation";
 import { CatalogFilters } from "./catalog-filters";
 import { CategoryForm } from "./category-form";
@@ -302,6 +304,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <div className="admin-layout">
         <AdminNavigation active="catalog" />
         <p><Link href="/admin/appearance">Оформлення магазину</Link></p>
+        {storePromotionsEnabled() ? <p><Link href="/admin/promotions">Акції та промокоди</Link></p> : null}
+        {process.env.DREAMSHOP_COMMUNITY_ENABLED === "1" ? <p><Link href="/admin/reviews">Модерація відгуків</Link></p> : null}
 
         <div className="admin-content">
           <header className="admin-page-heading">
@@ -420,10 +424,14 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 />
               </div>
               <div className="admin-list" aria-label="Список товарів">
-                {products.length ? (
-                  products.map((product) => (
-                    <div className="admin-list-row" key={product.id}>
+                {products.length ? <AdminProductBulkForm>
+                  {products.map((product) => (
+                    <div className="admin-list-row admin-product-list-row" key={product.id}>
                       <div className="admin-product-summary">
+                        <label className="admin-product-select">
+                          <input type="checkbox" form="admin-bulk-products" name="selectedProduct"
+                            value={product.id} aria-label={`Вибрати ${product.name}`} />
+                        </label>
                         <div className="admin-product-thumbnail">
                           {productMediaUrls.get(product.id) ? (
                             <Image
@@ -465,6 +473,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                               ? "Прихований"
                               : "Немає в наявності"}
                         </span>
+                        <QuickPriceForm expectedPrice={product.price} productId={product.id} productName={product.name} />
                         <QuickStockForm
                           expectedStock={product.stock_quantity}
                           productId={product.id}
@@ -497,8 +506,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                         />
                       </div>
                     </div>
-                  ))
-                ) : (
+                  ))}
+                  </AdminProductBulkForm> : (
                   <div className="admin-empty">
                     <PackageOpen aria-hidden size={24} strokeWidth={1.6} />
                     <p>

@@ -192,6 +192,8 @@ const order = {
       id: "77777777-7777-4777-8777-777777777777",
       product_image_object_key: null,
       product_name: "Мангові чипси",
+      product_slug: "mango-chips",
+      product: products[0],
       quantity: 2,
       unit_price: 180,
     },
@@ -210,6 +212,24 @@ const testCheckoutOrder = {
   id: "88888888-8888-4888-8888-888888888888",
   order_number: 1043,
   status: "pending",
+};
+
+const promotionBundle = {
+  id: "a1414141-1414-4414-8414-141414141414",
+  kind: "bundle",
+  label: "Тестова добірка",
+  percent: 10,
+  product_ids: [products[0].id, products[2].id],
+  code: null,
+  enabled: true,
+};
+const testPromotionOrder = {
+  ...testCheckoutOrder,
+  id: "a1515151-1515-4515-8515-151515151515",
+  order_number: 1045,
+  discount_amount: 83.75,
+  subtotal: 335,
+  total: 251.25,
 };
 
 const shippedOrder = {
@@ -285,6 +305,25 @@ const mockSupabase = createServer(async (request, response) => {
     return;
   }
 
+  if (url.pathname === "/rest/v1/site_settings" && request.method === "GET") {
+    sendJson(response, []);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/site_settings" && request.method === "POST") {
+    const fragments = [];
+    for await (const fragment of request) fragments.push(fragment);
+    const received = JSON.parse(Buffer.concat(fragments).toString("utf8"));
+    const item = Array.isArray(received) ? received[0] : received;
+    if (!hasBearerToken(request) || !["home.appearance.v1"].includes(item?.key)) {
+      response.writeHead(403, { "content-type": "application/json" });
+      response.end(JSON.stringify({ message: "Fixture access denied" }));
+      return;
+    }
+    sendJson(response, []);
+    return;
+  }
+
   if (url.pathname === "/rest/v1/categories" && request.method === "PATCH") {
     const id = url.searchParams.get("id")?.replace("eq.", "");
     const category = hasBearerToken(request) && categories.find((entry) => entry.id === id);
@@ -335,7 +374,7 @@ const mockSupabase = createServer(async (request, response) => {
   if (url.pathname === "/rest/v1/orders") {
     const exactId = url.searchParams.get("id")?.replace("eq.", "");
     const rows = exactId
-      ? [order, testCheckoutOrder, shippedOrder].filter((entry) => entry.id === exactId)
+      ? [order, testCheckoutOrder, shippedOrder, testPromotionOrder].filter((entry) => entry.id === exactId)
       : [order];
     const owner = url.searchParams.get("user_id")?.replace("eq.", "");
     const scoped = owner ? rows.filter((entry) => entry.user_id === owner) : rows;
@@ -345,6 +384,18 @@ const mockSupabase = createServer(async (request, response) => {
 
   if (url.pathname === "/rest/v1/wishlist_items" && hasBearerToken(request)) {
     sendJson(response, [{ product_id: products[0].id }]);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/loyalty_program_settings") {
+    if (request.method === "PATCH" && hasBearerToken(request)) {
+      await new Promise((resolve) => { request.once("end", resolve); request.resume(); });
+      sendJson(response, [{ singleton: true }]);
+    } else {
+      sendJson(response, hasBearerToken(request) && !url.searchParams.has("enabled")
+        ? [{ singleton: true, enabled: false, tiers: [] }]
+        : []);
+    }
     return;
   }
 
@@ -363,6 +414,51 @@ const mockSupabase = createServer(async (request, response) => {
       { created_at: order.created_at, id: 1, status: "pending" },
       { created_at: "2026-08-20T10:35:00.000Z", id: 2, status: "processing" },
     ]);
+    return;
+  }
+
+  if (url.pathname === "/rest/v1/store_promotions") {
+    sendJson(response, [promotionBundle]);
+    return;
+  }
+
+  if (
+    url.pathname === "/rest/v1/rpc/quote_store_order" ||
+    url.pathname === "/rest/v1/rpc/create_order_with_promotions"
+  ) {
+    const jsonError = (status, code, message) => {
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify({ code, message }));
+    };
+    if (!hasBearerToken(request)) {
+      jsonError(401, "42501", "Authentication is required");
+      return;
+    }
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const { p_items: lines = [], p_promotion_code: code, p_expected_total: expected } =
+      JSON.parse(Buffer.concat(chunks).toString());
+    if (code && code !== "FIXTURE25") {
+      jsonError(400, "P0001", "Promotion code is unavailable");
+      return;
+    }
+    const prices = new Map(products.map(({ id, price }) => [id, price]));
+    const subtotal = lines.reduce((sum, item) => sum + prices.get(item.productId) * item.quantity, 0);
+    const paired = promotionBundle.product_ids.every((id) => lines.some((item) => item.productId === id));
+    const kind = code ? "code" : paired ? "bundle" : "personal";
+    const savings = kind === "bundle" ? 33.5 : Math.round(subtotal * (code ? 25 : 5)) / 100;
+    const total = subtotal - savings;
+    if (url.pathname.endsWith("/quote_store_order")) {
+      sendJson(response, [{ item_subtotal: subtotal, savings, merchandise_total: total,
+        discount_source: kind, discount_label: code ? "Тестовий промокод" : paired ? promotionBundle.label : "Персональна знижка" }]);
+      return;
+    }
+    if (expected !== total) {
+      jsonError(400, "P0001", "Checkout quote changed");
+      return;
+    }
+    sendJson(response, [{ order_id: code ? testPromotionOrder.id : testCheckoutOrder.id,
+      order_number: code ? testPromotionOrder.order_number : testCheckoutOrder.order_number, total }]);
     return;
   }
 

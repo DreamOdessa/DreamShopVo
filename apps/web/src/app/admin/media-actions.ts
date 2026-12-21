@@ -36,6 +36,7 @@ export type SaveProductImageInput = BaseMediaInput & {
 
 export type SaveCategoryCoverInput = BaseMediaInput & {
   categoryId: string;
+  kind?: "cover" | "showcase";
 };
 
 export type MediaActionResult = {
@@ -128,6 +129,7 @@ export async function saveProductImage(
       .from("product_media")
       .update(values)
       .eq("id", current.id)
+      .eq("sort_order", input.slot)
       .eq("object_key", current.object_key)
       .select("id")
       .maybeSingle();
@@ -205,6 +207,7 @@ export async function removeProductImage(
     .from("product_media")
     .delete()
     .eq("id", current.id)
+    .eq("sort_order", slot)
     .eq("object_key", current.object_key)
     .select("id")
     .maybeSingle();
@@ -227,7 +230,9 @@ export async function removeProductImage(
 export async function saveCategoryCover(
   input: SaveCategoryCoverInput,
 ): Promise<MediaActionResult> {
+  const kind = input.kind ?? "cover";
   if (
+    (kind !== "cover" && kind !== "showcase") ||
     !UUID_PATTERN.test(input.categoryId) ||
     !validBaseMediaInput(input, CATEGORY_MEDIA_KEY_PATTERN)
   ) {
@@ -254,7 +259,8 @@ export async function saveCategoryCover(
     .from("category_media")
     .select("id,object_key")
     .eq("category_id", input.categoryId)
-    .eq("kind", "cover")
+    .eq("kind", kind)
+    .order("sort_order").order("created_at").limit(1)
     .maybeSingle();
 
   if (currentError) {
@@ -263,7 +269,7 @@ export async function saveCategoryCover(
 
   const values = {
     alt_text: input.altText.trim(),
-    kind: "cover" as const,
+    kind,
     mime_type: input.mimeType,
     object_key: input.objectKey,
     sort_order: 0,
@@ -320,8 +326,9 @@ export async function saveCategoryCover(
 
 export async function removeCategoryCover(
   categoryId: string,
+  kind: "cover" | "showcase" = "cover",
 ): Promise<MediaActionResult> {
-  if (!UUID_PATTERN.test(categoryId)) {
+  if ((kind !== "cover" && kind !== "showcase") || !UUID_PATTERN.test(categoryId)) {
     return mediaError("Категорію не знайдено.");
   }
 
@@ -335,7 +342,8 @@ export async function removeCategoryCover(
     .from("category_media")
     .select("id,object_key")
     .eq("category_id", categoryId)
-    .eq("kind", "cover")
+    .eq("kind", kind)
+    .order("sort_order").order("created_at").limit(1)
     .maybeSingle();
 
   if (currentError) {
@@ -367,4 +375,42 @@ export async function removeCategoryCover(
     message: "Обкладинку видалено.",
     status: "success",
   };
+}
+
+export async function reorderProductMedia(input: {
+  productId: string;
+  fromSlot: ProductImageSlot;
+  toSlot: ProductImageSlot;
+  sourceKey: string;
+  targetKey: string | null;
+}): Promise<MediaActionResult> {
+  if (process.env.DREAMSHOP_MEDIA_REORDER_ENABLED !== "1" && process.env.NEXT_PUBLIC_E2E_MOCK !== "1") {
+    return { status: "error", message: "Зміна порядку фото ще не підключена." };
+  }
+
+  if (
+    !UUID_PATTERN.test(input.productId) ||
+    ![0, 1, 2].includes(input.fromSlot) ||
+    ![0, 1, 2].includes(input.toSlot) ||
+    input.fromSlot === input.toSlot ||
+    !input.sourceKey || input.sourceKey.length > 512 ||
+    (input.targetKey != null && input.targetKey.length > 512)
+  ) {
+    return mediaError("Некоректний порядок фотографій.");
+  }
+  const context = await verifiedAdmin();
+  if (!context) return mediaError("Сесія адміністратора недійсна. Увійдіть повторно.");
+
+  const { data, error } = await context.supabase.rpc("reorder_product_media", {
+    p_product_id: input.productId,
+    p_from_slot: input.fromSlot,
+    p_to_slot: input.toSlot,
+    p_expected_source: input.sourceKey,
+    p_expected_target: input.targetKey,
+  });
+  if (error || !data) return mediaError("Порядок не збережено. Оновіть сторінку та повторіть спробу.");
+  revalidatePath("/admin");
+  revalidatePath(`/admin/products/${input.productId}`);
+  refreshCatalogCache();
+  return { status: "success", message: "Порядок фотографій збережено." };
 }

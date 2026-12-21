@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+
+import { authenticateAsFixtureAdmin } from "./authenticated-fixture";
+
+const productId = "22222222-2222-4222-8222-222222222222";
+
+test("admin catalog exposes quick edits and bounded bulk choices", async ({ page, context }) => {
+  await authenticateAsFixtureAdmin(context);
+  await page.goto("/admin");
+  const list = page.getByRole("region", { name: "Товари" });
+  await expect(list.getByRole("spinbutton", { name: "Ціна товару Мангові чипси" })).toHaveValue("180");
+  await expect(list.getByRole("spinbutton", { name: "Залишок товару Мангові чипси" })).toHaveValue("9");
+  await list.getByRole("checkbox", { name: "Вибрати Мангові чипси" }).check();
+  await list.getByLabel("Групова дія").selectOption("hide");
+  await expect(list.getByLabel("Групова дія")).toHaveValue("hide");
+  await expect(list.getByRole("option", { name: /видалити/i })).toHaveCount(0);
+});
+
+test("admin editor previews unsaved text and guards leaving without saving", async ({ page, context }) => {
+  await authenticateAsFixtureAdmin(context);
+  await page.goto(`/admin/products/${productId}`);
+  const editor = page.getByRole("region", { name: "Дані товару" });
+  await expect(page.getByRole("button", { name: "Створити копію-чернетку" })).toBeVisible();
+  await editor.getByRole("textbox", { name: "Назва" }).fill("Перевірка чернетки");
+  await expect(editor.getByText("Є незбережені зміни.")).toBeVisible();
+  await editor.getByRole("button", { name: "Попередній перегляд картки" }).click();
+  await expect(editor.getByRole("region", { name: "Попередній перегляд картки" })).toContainText("Перевірка чернетки");
+  const dialogPromise = page.waitForEvent("dialog");
+  const attempt = page.getByRole("link", { name: "До каталогу", exact: true }).click();
+  const dialog = await dialogPromise;
+  expect(dialog.message()).toContain("незбережені зміни");
+  await dialog.dismiss();
+  await attempt;
+  await expect(page).toHaveURL(new RegExp(`/admin/products/${productId}`));
+});

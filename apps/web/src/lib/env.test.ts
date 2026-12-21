@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { getApiUrl, getSiteUrl, getSupabaseEnv } from "./env";
+import { getApiUrl, getCanonicalSiteUrl, getSiteUrl, getSupabaseEnv } from "./env";
 
 const environmentKeys = [
   "NEXT_PUBLIC_API_URL",
@@ -42,12 +42,13 @@ afterEach(() => {
 });
 
 describe("production public environment", () => {
-  it("uses the canonical production site origin", () => {
+  it("keeps the configured origin and the live public canonical separate", () => {
     useProductionEnvironment({
       NEXT_PUBLIC_SITE_URL: "https://dream-odessa.shop/",
     });
 
     expect(getSiteUrl()).toBe("https://dream-odessa.shop");
+    expect(getCanonicalSiteUrl()).toBe("https://dreamshop-next.vercel.app");
   });
 
   it("does not use a Vercel or localhost fallback in production", () => {

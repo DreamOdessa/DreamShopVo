@@ -1,0 +1,52 @@
+.page {
+  width: min(100% - 2rem, 75rem);
+  margin-inline: auto;
+  padding-block: 1.5rem 3rem;
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+}
+
+.form, .tier, .tier label {
+  display: grid;
+  gap: .75rem;
+}
+
+.form { max-width: 48rem; }
+
+.checkbox, .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.checkbox { min-height: 44px; }
+
+.tier {
+  min-width: 0;
+  margin: 0;
+  padding: .85rem;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius);
+}
+
+.tier input, .tier textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem;
+  border: 1px solid var(--ds-field-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-field-surface);
+  color: var(--ds-text);
+  font: inherit;
+}
+
+.tier button { justify-self: start; min-height: 44px; }
+.actions button { min-height: 44px; }
